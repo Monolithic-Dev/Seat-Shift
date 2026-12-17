@@ -1,0 +1,1376 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seatshift.example/contracts/DraftRulesRequest.schema.json",
+  "$ref": "#/$defs/DraftRulesRequest",
+  "$defs": {
+    "Guest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "alias": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1
+        },
+        "needsAccessible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "guestId",
+        "alias",
+        "needsAccessible"
+      ]
+    },
+    "Table": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "tableId",
+        "label",
+        "capacity"
+      ]
+    },
+    "Seat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "tableId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "accessible": {
+          "type": "boolean"
+        },
+        "usable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seatId",
+        "tableId",
+        "accessible",
+        "usable"
+      ]
+    },
+    "Assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "guestId",
+        "seatId"
+      ]
+    },
+    "Lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "LOCK"
+          ]
+        },
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "ruleId",
+        "type",
+        "guestId",
+        "seatId"
+      ]
+    },
+    "HardPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "HARD_SAME",
+            "HARD_DIFFERENT"
+          ]
+        },
+        "guestA": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "guestB": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "ruleId",
+        "type",
+        "guestA",
+        "guestB"
+      ]
+    },
+    "SoftPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "PREFER_SAME",
+            "PREFER_DIFFERENT"
+          ]
+        },
+        "guestA": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "guestB": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "ruleId",
+        "type",
+        "guestA",
+        "guestB",
+        "weight"
+      ]
+    },
+    "Rule": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Lock"
+        },
+        {
+          "$ref": "#/$defs/HardPair"
+        },
+        {
+          "$ref": "#/$defs/SoftPair"
+        }
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 1
+        },
+        "guests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Guest"
+          },
+          "maxItems": 200,
+          "minItems": 0
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Table"
+          },
+          "maxItems": 30,
+          "minItems": 1
+        },
+        "seats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Seat"
+          },
+          "maxItems": 200,
+          "minItems": 1
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "maxItems": 500,
+          "minItems": 0
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "maxItems": 200,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "title",
+        "guests",
+        "tables",
+        "seats",
+        "rules",
+        "assignments"
+      ]
+    },
+    "ChangeARRIVAL": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ARRIVAL"
+          ]
+        },
+        "guest": {
+          "$ref": "#/$defs/Guest"
+        }
+      },
+      "required": [
+        "type",
+        "guest"
+      ]
+    },
+    "ChangeCANCEL": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "CANCEL"
+          ]
+        },
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "type",
+        "guestId"
+      ]
+    },
+    "ChangeBLOCK_SEAT": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "BLOCK_SEAT"
+          ]
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "type",
+        "seatId"
+      ]
+    },
+    "ChangeUNBLOCK_SEAT": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "UNBLOCK_SEAT"
+          ]
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "type",
+        "seatId"
+      ]
+    },
+    "ChangeSET_ACCESSIBLE": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "SET_ACCESSIBLE"
+          ]
+        },
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "needsAccessible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "guestId",
+        "needsAccessible"
+      ]
+    },
+    "ChangeSET_SEAT_ACCESSIBLE": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "SET_SEAT_ACCESSIBLE"
+          ]
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "accessible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "seatId",
+        "accessible"
+      ]
+    },
+    "ChangeADD_RULE": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ADD_RULE"
+          ]
+        },
+        "rule": {
+          "$ref": "#/$defs/Rule"
+        }
+      },
+      "required": [
+        "type",
+        "rule"
+      ]
+    },
+    "ChangeREMOVE_RULE": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "REMOVE_RULE"
+          ]
+        },
+        "ruleId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "type",
+        "ruleId"
+      ]
+    },
+    "Change": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ChangeARRIVAL"
+        },
+        {
+          "$ref": "#/$defs/ChangeCANCEL"
+        },
+        {
+          "$ref": "#/$defs/ChangeBLOCK_SEAT"
+        },
+        {
+          "$ref": "#/$defs/ChangeUNBLOCK_SEAT"
+        },
+        {
+          "$ref": "#/$defs/ChangeSET_ACCESSIBLE"
+        },
+        {
+          "$ref": "#/$defs/ChangeSET_SEAT_ACCESSIBLE"
+        },
+        {
+          "$ref": "#/$defs/ChangeADD_RULE"
+        },
+        {
+          "$ref": "#/$defs/ChangeREMOVE_RULE"
+        }
+      ]
+    },
+    "Issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "maxItems": 20,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "refs"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_INPUT",
+            "UNAUTHENTICATED",
+            "FORBIDDEN",
+            "NOT_FOUND",
+            "STALE_REVISION",
+            "IDEMPOTENCY_MISMATCH",
+            "REQUEST_IN_PROGRESS",
+            "RATE_LIMITED",
+            "VERIFY_FAILED",
+            "EXPORT_UNAVAILABLE",
+            "FEATURE_DISABLED",
+            "DEPENDENCY_UNAVAILABLE",
+            "RESULT_EXPIRED",
+            "PAYLOAD_TOO_LARGE",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "requestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "maxItems": 50,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "requestId",
+        "issues"
+      ]
+    },
+    "CreateEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "snapshot": {
+          "$ref": "#/$defs/Snapshot"
+        }
+      },
+      "required": [
+        "snapshot"
+      ]
+    },
+    "UpdateDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedDraftVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "snapshot": {
+          "$ref": "#/$defs/Snapshot"
+        }
+      },
+      "required": [
+        "expectedDraftVersion",
+        "snapshot"
+      ]
+    },
+    "Publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedDraftVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "expectedDraftVersion"
+      ]
+    },
+    "SolveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Change"
+          },
+          "maxItems": 50,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "baseRevision",
+        "changes"
+      ]
+    },
+    "CommitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "solveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "candidateId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "solveId",
+        "candidateId",
+        "expectedRevision"
+      ]
+    },
+    "EventSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "PUBLISHED",
+            "DELETING"
+          ]
+        },
+        "headRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "draftVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventId",
+        "title",
+        "status",
+        "headRevision",
+        "draftVersion",
+        "updatedAt"
+      ]
+    },
+    "EventDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/EventSummary"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "snapshotHash": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "event",
+        "snapshot",
+        "snapshotHash"
+      ]
+    },
+    "EventPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EventSummary"
+          },
+          "maxItems": 50,
+          "minItems": 0
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ]
+    },
+    "RevisionSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "parentRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "snapshotHash": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "movedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      },
+      "required": [
+        "revision",
+        "parentRevision",
+        "createdAt",
+        "snapshotHash",
+        "movedCount",
+        "penalty"
+      ]
+    },
+    "RevisionPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RevisionSummary"
+          },
+          "maxItems": 50,
+          "minItems": 0
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ]
+    },
+    "RevisionDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/RevisionSummary"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/Snapshot"
+        }
+      },
+      "required": [
+        "revision",
+        "snapshot"
+      ]
+    },
+    "Move": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "fromSeat": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "toSeat": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "guestId",
+        "fromSeat",
+        "toSeat"
+      ]
+    },
+    "Violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "ruleId",
+        "weight"
+      ]
+    },
+    "SolverRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "objective": {
+          "type": "string",
+          "enum": [
+            "MOVES",
+            "PENALTY_THEN_MOVES"
+          ]
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OPTIMAL",
+            "FEASIBLE",
+            "INFEASIBLE",
+            "UNKNOWN",
+            "MODEL_INVALID",
+            "NOT_RUN"
+          ]
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000
+        },
+        "objectiveValue": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1010000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "objectiveBound": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "objective",
+        "budget",
+        "status",
+        "elapsedMs",
+        "objectiveValue",
+        "objectiveBound"
+      ]
+    },
+    "Option": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "maxItems": 200,
+          "minItems": 0
+        },
+        "movedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Move"
+          },
+          "maxItems": 200,
+          "minItems": 0
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "maxItems": 500,
+          "minItems": 0
+        },
+        "solverStatus": {
+          "type": "string",
+          "enum": [
+            "OPTIMAL",
+            "FEASIBLE"
+          ]
+        },
+        "verified": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "candidateId",
+        "assignments",
+        "movedCount",
+        "penalty",
+        "moves",
+        "violations",
+        "solverStatus",
+        "verified"
+      ]
+    },
+    "Conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proof": {
+          "type": "string",
+          "enum": [
+            "DIRECT",
+            "SOLVER_SUFFICIENT",
+            "UNCONFIRMED"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "maxItems": 50,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "proof",
+        "issues"
+      ]
+    },
+    "SolveResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "solveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "inputHash": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "RUNNING",
+            "VERIFIED_OPTIONS",
+            "PARTIAL",
+            "INFEASIBLE",
+            "UNKNOWN",
+            "FAILED"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Option"
+          },
+          "maxItems": 3,
+          "minItems": 0
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolverRun"
+          },
+          "maxItems": 4,
+          "minItems": 0
+        },
+        "conflict": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Conflict"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postChangeFacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "solverVersion": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "discoveredPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "movedCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200
+              },
+              "penalty": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000
+              }
+            },
+            "required": [
+              "movedCount",
+              "penalty"
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 0
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "solveId",
+        "baseRevision",
+        "inputHash",
+        "status",
+        "options",
+        "runs",
+        "conflict",
+        "postChangeFacts",
+        "elapsedMs",
+        "expiresAt",
+        "solverVersion",
+        "discoveredPairs",
+        "message"
+      ]
+    },
+    "CommitResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "$ref": "#/$defs/RevisionSummary"
+        },
+        "candidateId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "eventId",
+        "revision",
+        "candidateId",
+        "replayed"
+      ]
+    },
+    "ExportResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "json"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 4096,
+          "format": "uri"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "revision",
+        "format",
+        "sha256",
+        "downloadUrl",
+        "expiresAt"
+      ]
+    },
+    "DraftRulesRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2048,
+          "minLength": 1
+        },
+        "guestIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "maxItems": 200,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "baseRevision",
+        "text",
+        "guestIds"
+      ]
+    },
+    "DraftRulesResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PROPOSED",
+            "CLARIFY",
+            "UNSUPPORTED"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "maxItems": 20,
+          "minItems": 0
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "maxItems": 10,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "status",
+        "rules",
+        "questions"
+      ]
+    },
+    "DeleteResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DELETING",
+            "DELETED"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "status"
+      ]
+    },
+    "Health": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "status",
+        "version"
+      ]
+    }
+  }
+}

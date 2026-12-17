@@ -1,0 +1,10 @@
+component,expected_licence,source,status
+OR-Tools,Apache-2.0,https://github.com/google/or-tools,verify resolved release and native dependencies
+React,MIT,https://github.com/facebook/react,verify resolved release
+FastAPI,MIT,https://github.com/fastapi/fastapi,verify resolved release
+TypeScript,Apache-2.0,https://github.com/microsoft/TypeScript,verify resolved release
+ExtendDB,Apache-2.0,https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ExtendDB.html,optional gated
+DuckDB,MIT,https://github.com/duckdb/duckdb,optional offline
+Synthetic fixtures,CC0 proposed,team-authored after authorised start,pending owner approval
+Fonts/icons,verify before inclusion,actual sources pending,not selected or downloaded
+AI tools,disclose actual usage,actual tools pending,not used for app implementation

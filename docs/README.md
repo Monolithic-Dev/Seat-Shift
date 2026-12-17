@@ -1,0 +1,4 @@
+# SeatShift enterprise implementation handoff
+
+Start with general/00_ARCHITECTURE_FREEZE.md, then general/01–07, contracts, matrices and UX. The original comprehensive combined BRD/PRD/SRS and TRD/HLD/LLD are preserved rather than rewritten into contradictory copies. `sources/` preserves every supplied archive member, including historical alternatives and visual plates. `SOURCE_INVENTORY.md` records extraction integrity. `phases/` contains ten sequential implementation handoffs; use one at a time with the general package available. These are planning specifications, not implemented software. Actual AWS access, pricing, benchmarks and product acceptance remain unverified. The source archive's approval labels are historical; the present freeze is a proposed implementation decision based on the user's request. Phase prompts rely on canonical general contracts rather than repeating every schema in each file.
+

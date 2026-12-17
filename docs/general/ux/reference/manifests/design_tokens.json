@@ -1,0 +1,77 @@
+{
+  "version": "0.9",
+  "status": "proposed",
+  "theme": "light",
+  "color": {
+    "background": "#F7F7F2",
+    "surface": "#FFFFFF",
+    "text": "#192D2B",
+    "muted": "#536461",
+    "accent": "#176B5B",
+    "onAccent": "#FFFFFF",
+    "accentHover": "#12564A",
+    "border": "#D8E0DA",
+    "controlBorder": "#647B74",
+    "focus": "#155D9B",
+    "success": "#176B5B",
+    "warning": "#805414",
+    "danger": "#A33434",
+    "successSurface": "#E7F3ED",
+    "warningSurface": "#FFF2D8",
+    "dangerSurface": "#FDE8E7",
+    "chart": [
+      "#176B5B",
+      "#43698B",
+      "#76568D",
+      "#805414"
+    ]
+  },
+  "typography": {
+    "fontFamily": "system-ui, sans-serif",
+    "sizePx": {
+      "metadata": 12,
+      "small": 14,
+      "body": 16,
+      "headingSmall": 20,
+      "heading": 24,
+      "headingLarge": 32,
+      "hero": 56
+    },
+    "tabularNumbers": true
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    96
+  ],
+  "radiusPx": {
+    "control": 8,
+    "panel": 12,
+    "hero": 20
+  },
+  "breakpointsPx": {
+    "tablet": 640,
+    "desktop": 1024,
+    "threePanel": 1280
+  },
+  "maxWidthsPx": {
+    "marketing": 1120,
+    "workspace": 1440
+  },
+  "motionMs": {
+    "micro": 120,
+    "panel": 200,
+    "map": 300,
+    "reduced": 0
+  },
+  "minTouchPx": 44,
+  "contrast": "WCAG AA target, verify actual UI"
+}

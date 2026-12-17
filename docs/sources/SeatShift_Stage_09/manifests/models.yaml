@@ -1,0 +1,17 @@
+status: planning_only
+p0_model: null
+p1:
+  provider: Amazon Bedrock
+  model: Nova Lite
+  profile: apac.amazon.nova-lite-v1:0
+  enabled: false
+  access_verified: false
+  routing: APAC cross-region subject to destination approval
+  native_structured_outputs_assumed: false
+  validation: strict Pydantic plus human confirmation
+  input_max_bytes: 2048
+  output_max_tokens: 500
+  physical_calls_limit: 100
+  model_training: false
+  source: https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html
+  licence: service terms, actual profile/access pending

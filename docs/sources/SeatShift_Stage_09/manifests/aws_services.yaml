@@ -1,0 +1,149 @@
+status: planning_only
+region: ap-south-1
+region_verified_for_account: false
+budget_usd:
+  normal_target:
+  - 4
+  - 5
+  proposed_ceiling: 12
+  owner_approval_pending: true
+resources:
+- name: web
+  service: Amplify Hosting
+  required_p0: true
+  configuration:
+    static: true
+    release: manual
+    no_secrets: true
+  requirements:
+  - R15
+  - R17
+  verification: actual hosted browser smoke/build ID
+  teardown: delete project app after access approval
+  actual_status: not_provisioned
+- name: pool
+  service: Cognito
+  required_p0: true
+  configuration:
+    self_signup: false
+    oauth: authorization_code_pkce
+    scope: seatshift/api
+    controlled_users: 5
+  requirements:
+  - R01
+  - R02
+  verification: real access token and negative auth
+  teardown: delete approved demo pool
+  actual_status: not_provisioned
+- name: http
+  service: API Gateway HTTP API
+  required_p0: true
+  configuration:
+    max_integration_seconds: 30
+    solve_throttle_rps: 1
+    solve_burst: 2
+    jwt_authorizer: true
+  requirements:
+  - R15
+  - R16
+  verification: protected actual calls
+  teardown: stack delete
+  actual_status: not_provisioned
+- name: api
+  service: Lambda
+  required_p0: true
+  configuration:
+    architecture: x86_64
+    runtime_image: Python 3.12 AL2023
+    memory_mb: 2048
+    timeout_seconds: 25
+    solver_seconds: 16
+    reserved_concurrency_if_allowed: 2
+  requirements:
+  - R07
+  - R08
+  - R15
+  - R16
+  verification: image digest + request logs + actual solver
+  teardown: stack delete
+  actual_status: not_provisioned
+- name: table
+  service: DynamoDB
+  required_p0: true
+  configuration:
+    billing: PAY_PER_REQUEST
+    pk: PK
+    sk: SK
+    ttl: ttl
+    item_cap_bytes: 204800
+    gsi: 0
+  requirements:
+  - R11
+  - R13
+  - R14
+  verification: real conditional race and consumed capacity
+  teardown: explicit owner-approved table deletion
+  actual_status: not_provisioned
+- name: exports
+  service: S3
+  required_p0: true
+  configuration:
+    block_public_access: true
+    encryption: SSE-S3
+    retention_days: 7
+    signed_url_seconds: 300
+  requirements:
+  - R12
+  - R14
+  verification: actual private object digest
+  teardown: empty only project objects then approved delete
+  actual_status: not_provisioned
+- name: image
+  service: ECR
+  required_p0: true
+  configuration:
+    same_region: true
+    immutable_tags: true
+    retain_release_and_rollback: true
+  requirements:
+  - R15
+  verification: actual image digest
+  teardown: delete only project images/repo
+  actual_status: not_provisioned
+- name: logs
+  service: CloudWatch
+  required_p0: true
+  configuration:
+    retention_days: 7
+    payload_logging: false
+  requirements:
+  - R15
+  - R19
+  - R20
+  verification: redacted correlated logs
+  teardown: delete retained project groups if approved
+  actual_status: not_provisioned
+- name: stack
+  service: SAM/CloudFormation
+  required_p0: true
+  configuration:
+    stack_prefix: seatshift-demo
+    review_changeset: true
+  requirements:
+  - R15
+  - R21
+  verification: actual stack status
+  teardown: review retained resources, delete named stack
+  actual_status: not_provisioned
+- name: model
+  service: Bedrock
+  required_p0: false
+  configuration:
+    enabled: false
+    proposed_profile: apac.amazon.nova-lite-v1:0
+    physical_call_limit_if_approved: 100
+  requirements:
+  - R22
+  verification: live synthetic invocation plus validation
+  teardown: disable model role/feature; no dedicated deployment
+  actual_status: not_provisioned

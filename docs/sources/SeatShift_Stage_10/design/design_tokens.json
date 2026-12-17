@@ -1,0 +1,158 @@
+{
+  "version": "1.0",
+  "status": "proposed_stage10_design_only",
+  "theme": "light",
+  "color": {
+    "background": "#F7F7F2",
+    "surface": "#FFFFFF",
+    "text": "#192D2B",
+    "muted": "#536461",
+    "accent": "#176B5B",
+    "onAccent": "#FFFFFF",
+    "accentHover": "#12564A",
+    "border": "#D8E0DA",
+    "controlBorder": "#647B74",
+    "focus": "#155D9B",
+    "success": "#176B5B",
+    "warning": "#805414",
+    "danger": "#A33434",
+    "successSurface": "#E7F3ED",
+    "warningSurface": "#FFF2D8",
+    "dangerSurface": "#FDE8E7",
+    "chart": [
+      "#176B5B",
+      "#43698B",
+      "#76568D",
+      "#805414"
+    ],
+    "infoSurface": "#EAF1F6",
+    "occupied": "#43698B",
+    "arrived": "#176B5B",
+    "moved": "#805414",
+    "empty": "#FFFFFF",
+    "blocked": "#A33434",
+    "accessibleRing": "#176B5B",
+    "lockedRing": "#192D2B"
+  },
+  "typography": {
+    "fontFamily": "Manrope, system-ui, sans-serif",
+    "sizePx": {
+      "metadata": 12,
+      "small": 14,
+      "body": 16,
+      "headingSmall": 20,
+      "heading": 24,
+      "headingLarge": 32,
+      "hero": 56
+    },
+    "tabularNumbers": true,
+    "displayFamily": "Newsreader, Georgia, serif",
+    "displaySizePx": {
+      "desktop": 64,
+      "tablet": 52,
+      "mobile": 42
+    },
+    "lineHeightPx": {
+      "body": 25,
+      "dense": 21,
+      "caption": 18,
+      "h1": 40,
+      "heroDesktop": 66,
+      "heroMobile": 46
+    },
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ]
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    96
+  ],
+  "radiusPx": {
+    "control": 8,
+    "panel": 12,
+    "hero": 20
+  },
+  "breakpointsPx": {
+    "tablet": 640,
+    "desktop": 1024,
+    "threePanel": 1280
+  },
+  "maxWidthsPx": {
+    "marketing": 1120,
+    "workspace": 1440
+  },
+  "motionMs": {
+    "micro": 120,
+    "panel": 200,
+    "map": 300,
+    "reduced": 0,
+    "hero": 300,
+    "reveal": 240,
+    "selection": 120
+  },
+  "minTouchPx": 44,
+  "contrast": "WCAG AA target, verify actual UI",
+  "gradients": {
+    "hero": [
+      "#F7F7F2",
+      "#E7F3ED"
+    ],
+    "footer": [
+      "#192D2B",
+      "#12564A"
+    ]
+  },
+  "layout": {
+    "navDesktopPx": 72,
+    "navMobilePx": 64,
+    "appHeaderPx": 64,
+    "pageGutterPx": {
+      "mobile": 16,
+      "tablet": 24,
+      "desktop": 32
+    },
+    "panelGapPx": 16,
+    "repairPanelsPx": {
+      "left": 288,
+      "centerMin": 420,
+      "right": 332
+    },
+    "marketingSectionPx": {
+      "desktop": 96,
+      "tablet": 64,
+      "mobile": 48
+    }
+  },
+  "elevation": {
+    "subtle": "0 2px 10px rgba(25,45,43,0.06)",
+    "overlay": "0 12px 40px rgba(25,45,43,0.14)"
+  },
+  "easing": {
+    "standard": "cubic-bezier(0.2,0.8,0.2,1)",
+    "enter": "cubic-bezier(0.16,1,0.3,1)",
+    "exit": "ease-in"
+  },
+  "accessibility": {
+    "target": "WCAG 2.2 AA (not certified)",
+    "preferredTouchPx": 44,
+    "focusWidthPx": 2,
+    "focusOffsetPx": 2,
+    "minNormalTextRatio": 4.5,
+    "minLargeTextRatio": 3,
+    "minEssentialNontextRatio": 3,
+    "reducedMotion": "instant; no transforms, smooth scroll or shimmer"
+  }
+}

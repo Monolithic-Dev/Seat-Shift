@@ -1,0 +1,2051 @@
+openapi: 3.1.0
+info:
+  title: SeatShift planning API
+  version: 0.9.0
+  description: Stage 09 specification only; no deployment. Semantic invariants in
+    technical and intelligence docs.
+servers:
+- url: https://api.seatshift.example
+  description: Placeholder; not deployed
+security:
+- bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Minimal liveness only
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /events:
+    get:
+      operationId: listEvents
+      summary: listEvents
+      parameters:
+      - &id002
+        name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 1024
+      - &id003
+        name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createEvent
+      summary: createEvent
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEvent'
+  /events/{eventId}:
+    get:
+      operationId: getEvent
+      summary: getEvent
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteEvent
+      summary: deleteEvent
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '202':
+          description: Deletion in progress; retry same key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+  /events/{eventId}/draft:
+    put:
+      operationId: updateDraft
+      summary: updateDraft
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDraft'
+  /events/{eventId}/publish:
+    post:
+      operationId: publish
+      summary: publish
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Publish'
+  /events/{eventId}/solve:
+    post:
+      operationId: solve
+      summary: solve
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolveResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '202':
+          description: Request still running; poll Location or stable solve ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolveResult'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolveRequest'
+      description: Solve ID equals UUID Idempotency-Key. Does not change head. 202
+        if in flight; terminal status 200.
+  /events/{eventId}/solves/{solveId}:
+    get:
+      operationId: getSolve
+      summary: getSolve
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: solveId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolveResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '202':
+          description: Request still running; poll Location or stable solve ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolveResult'
+      description: Poll known solve ID. Logical expiry returns 409 even before TTL
+        removal.
+  /events/{eventId}/commit:
+    post:
+      operationId: commit
+      summary: commit
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitRequest'
+  /events/{eventId}/revisions:
+    get:
+      operationId: listRevisions
+      summary: listRevisions
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevisionPage'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /events/{eventId}/revisions/{revision}:
+    get:
+      operationId: getRevision
+      summary: getRevision
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: revision
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevisionDetail'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /events/{eventId}/revisions/{revision}/export:
+    get:
+      operationId: exportRevision
+      summary: exportRevision
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: revision
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      - name: format
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /events/{eventId}/draft-rules:
+    post:
+      operationId: draftRules
+      summary: draftRules
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id001
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+        description: Owner/operation scoped UUID. Same semantic payload replays; different
+          payload conflicts.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftRulesResult'
+        '400':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Application error; gateway-generated errors may use AWS envelope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRulesRequest'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token, seatshift/api scope required; never ID token.
+        Local test auth prohibited in demo.
+  schemas:
+    Guest:
+      type: object
+      additionalProperties: false
+      properties:
+        guestId: &id004
+          type: string
+          maxLength: 64
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]+$
+        alias:
+          type: string
+          maxLength: 80
+          minLength: 1
+        needsAccessible: &id005
+          type: boolean
+      required:
+      - guestId
+      - alias
+      - needsAccessible
+    Table:
+      type: object
+      additionalProperties: false
+      properties:
+        tableId: *id004
+        label:
+          type: string
+          maxLength: 80
+          minLength: 1
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 200
+      required:
+      - tableId
+      - label
+      - capacity
+    Seat:
+      type: object
+      additionalProperties: false
+      properties:
+        seatId: *id004
+        tableId: *id004
+        accessible: *id005
+        usable: *id005
+      required:
+      - seatId
+      - tableId
+      - accessible
+      - usable
+    Assignment:
+      type: object
+      additionalProperties: false
+      properties:
+        guestId: *id004
+        seatId: *id004
+      required:
+      - guestId
+      - seatId
+    Lock:
+      type: object
+      additionalProperties: false
+      properties:
+        ruleId: *id004
+        type:
+          type: string
+          enum:
+          - LOCK
+        guestId: *id004
+        seatId: *id004
+      required:
+      - ruleId
+      - type
+      - guestId
+      - seatId
+    HardPair:
+      type: object
+      additionalProperties: false
+      properties:
+        ruleId: *id004
+        type:
+          type: string
+          enum:
+          - HARD_SAME
+          - HARD_DIFFERENT
+        guestA: *id004
+        guestB: *id004
+      required:
+      - ruleId
+      - type
+      - guestA
+      - guestB
+    SoftPair:
+      type: object
+      additionalProperties: false
+      properties:
+        ruleId: *id004
+        type:
+          type: string
+          enum:
+          - PREFER_SAME
+          - PREFER_DIFFERENT
+        guestA: *id004
+        guestB: *id004
+        weight:
+          type: integer
+          minimum: 1
+          maximum: 10
+      required:
+      - ruleId
+      - type
+      - guestA
+      - guestB
+      - weight
+    Rule:
+      oneOf:
+      - $ref: '#/components/schemas/Lock'
+      - $ref: '#/components/schemas/HardPair'
+      - $ref: '#/components/schemas/SoftPair'
+    Snapshot:
+      type: object
+      additionalProperties: false
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+        guests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Guest'
+          maxItems: 200
+          minItems: 0
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/Table'
+          maxItems: 30
+          minItems: 1
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/Seat'
+          maxItems: 200
+          minItems: 1
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          maxItems: 500
+          minItems: 0
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+          maxItems: 200
+          minItems: 0
+      required:
+      - schemaVersion
+      - title
+      - guests
+      - tables
+      - seats
+      - rules
+      - assignments
+    ChangeARRIVAL:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - ARRIVAL
+        guest:
+          $ref: '#/components/schemas/Guest'
+      required:
+      - type
+      - guest
+    ChangeCANCEL:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - CANCEL
+        guestId: *id004
+      required:
+      - type
+      - guestId
+    ChangeBLOCK_SEAT:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - BLOCK_SEAT
+        seatId: *id004
+      required:
+      - type
+      - seatId
+    ChangeUNBLOCK_SEAT:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - UNBLOCK_SEAT
+        seatId: *id004
+      required:
+      - type
+      - seatId
+    ChangeSET_ACCESSIBLE:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - SET_ACCESSIBLE
+        guestId: *id004
+        needsAccessible: *id005
+      required:
+      - type
+      - guestId
+      - needsAccessible
+    ChangeSET_SEAT_ACCESSIBLE:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - SET_SEAT_ACCESSIBLE
+        seatId: *id004
+        accessible: *id005
+      required:
+      - type
+      - seatId
+      - accessible
+    ChangeADD_RULE:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - ADD_RULE
+        rule:
+          $ref: '#/components/schemas/Rule'
+      required:
+      - type
+      - rule
+    ChangeREMOVE_RULE:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - REMOVE_RULE
+        ruleId: *id004
+      required:
+      - type
+      - ruleId
+    Change:
+      oneOf:
+      - $ref: '#/components/schemas/ChangeARRIVAL'
+      - $ref: '#/components/schemas/ChangeCANCEL'
+      - $ref: '#/components/schemas/ChangeBLOCK_SEAT'
+      - $ref: '#/components/schemas/ChangeUNBLOCK_SEAT'
+      - $ref: '#/components/schemas/ChangeSET_ACCESSIBLE'
+      - $ref: '#/components/schemas/ChangeSET_SEAT_ACCESSIBLE'
+      - $ref: '#/components/schemas/ChangeADD_RULE'
+      - $ref: '#/components/schemas/ChangeREMOVE_RULE'
+    Issue:
+      type: object
+      additionalProperties: false
+      properties:
+        code: *id004
+        message:
+          type: string
+          maxLength: 400
+        refs:
+          type: array
+          items: *id004
+          maxItems: 20
+          minItems: 0
+      required:
+      - code
+      - message
+      - refs
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - INVALID_INPUT
+          - UNAUTHENTICATED
+          - FORBIDDEN
+          - NOT_FOUND
+          - STALE_REVISION
+          - IDEMPOTENCY_MISMATCH
+          - REQUEST_IN_PROGRESS
+          - RATE_LIMITED
+          - VERIFY_FAILED
+          - EXPORT_UNAVAILABLE
+          - FEATURE_DISABLED
+          - DEPENDENCY_UNAVAILABLE
+          - RESULT_EXPIRED
+          - PAYLOAD_TOO_LARGE
+          - INTERNAL_ERROR
+        message:
+          type: string
+          maxLength: 500
+        requestId: *id004
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          maxItems: 50
+          minItems: 0
+      required:
+      - code
+      - message
+      - requestId
+      - issues
+    CreateEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+      required:
+      - snapshot
+    UpdateDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedDraftVersion: &id006
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+      required:
+      - expectedDraftVersion
+      - snapshot
+    Publish:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedDraftVersion: *id006
+      required:
+      - expectedDraftVersion
+    SolveRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        baseRevision:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Change'
+          maxItems: 50
+          minItems: 0
+      required:
+      - baseRevision
+      - changes
+    CommitRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        solveId: *id001
+        candidateId: *id001
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - solveId
+      - candidateId
+      - expectedRevision
+    EventSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: *id001
+        title:
+          type: string
+          maxLength: 120
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - DELETING
+        headRevision: *id006
+        draftVersion: *id006
+        updatedAt: &id007
+          type: string
+          format: date-time
+      required:
+      - eventId
+      - title
+      - status
+      - headRevision
+      - draftVersion
+      - updatedAt
+    EventDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          $ref: '#/components/schemas/EventSummary'
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+        snapshotHash: &id008
+          type: string
+          maxLength: 64
+          pattern: ^[a-f0-9]{64}$
+      required:
+      - event
+      - snapshot
+      - snapshotHash
+    EventPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSummary'
+          maxItems: 50
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    RevisionSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        parentRevision: *id006
+        createdAt: *id007
+        snapshotHash: *id008
+        movedCount:
+          type: integer
+          minimum: 0
+          maximum: 200
+        penalty:
+          type: integer
+          minimum: 0
+          maximum: 5000
+      required:
+      - revision
+      - parentRevision
+      - createdAt
+      - snapshotHash
+      - movedCount
+      - penalty
+    RevisionPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RevisionSummary'
+          maxItems: 50
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    RevisionDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          $ref: '#/components/schemas/RevisionSummary'
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+      required:
+      - revision
+      - snapshot
+    Move:
+      type: object
+      additionalProperties: false
+      properties:
+        guestId: *id004
+        fromSeat: *id004
+        toSeat: *id004
+      required:
+      - guestId
+      - fromSeat
+      - toSeat
+    Violation:
+      type: object
+      additionalProperties: false
+      properties:
+        ruleId: *id004
+        weight:
+          type: integer
+          minimum: 1
+          maximum: 10
+      required:
+      - ruleId
+      - weight
+    SolverRun:
+      type: object
+      additionalProperties: false
+      properties:
+        objective:
+          type: string
+          enum:
+          - MOVES
+          - PENALTY_THEN_MOVES
+        budget:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 200
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - OPTIMAL
+          - FEASIBLE
+          - INFEASIBLE
+          - UNKNOWN
+          - MODEL_INVALID
+          - NOT_RUN
+        elapsedMs:
+          type: integer
+          minimum: 0
+          maximum: 30000
+        objectiveValue:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 1010000
+          - type: 'null'
+        objectiveBound:
+          anyOf:
+          - type: number
+          - type: 'null'
+      required:
+      - objective
+      - budget
+      - status
+      - elapsedMs
+      - objectiveValue
+      - objectiveBound
+    Option:
+      type: object
+      additionalProperties: false
+      properties:
+        candidateId: *id001
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+          maxItems: 200
+          minItems: 0
+        movedCount:
+          type: integer
+          minimum: 0
+          maximum: 200
+        penalty:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        moves:
+          type: array
+          items:
+            $ref: '#/components/schemas/Move'
+          maxItems: 200
+          minItems: 0
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+          maxItems: 500
+          minItems: 0
+        solverStatus:
+          type: string
+          enum:
+          - OPTIMAL
+          - FEASIBLE
+        verified:
+          type: boolean
+          const: true
+      required:
+      - candidateId
+      - assignments
+      - movedCount
+      - penalty
+      - moves
+      - violations
+      - solverStatus
+      - verified
+    Conflict:
+      type: object
+      additionalProperties: false
+      properties:
+        proof:
+          type: string
+          enum:
+          - DIRECT
+          - SOLVER_SUFFICIENT
+          - UNCONFIRMED
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          maxItems: 50
+          minItems: 0
+      required:
+      - proof
+      - issues
+    SolveResult:
+      type: object
+      additionalProperties: false
+      properties:
+        solveId: *id001
+        baseRevision:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        inputHash: *id008
+        status:
+          type: string
+          enum:
+          - RUNNING
+          - VERIFIED_OPTIONS
+          - PARTIAL
+          - INFEASIBLE
+          - UNKNOWN
+          - FAILED
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+          maxItems: 3
+          minItems: 0
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolverRun'
+          maxItems: 4
+          minItems: 0
+        conflict:
+          anyOf:
+          - $ref: '#/components/schemas/Conflict'
+          - type: 'null'
+        postChangeFacts:
+          anyOf:
+          - $ref: '#/components/schemas/Snapshot'
+          - type: 'null'
+        elapsedMs:
+          type: integer
+          minimum: 0
+          maximum: 30000
+        expiresAt: *id007
+        solverVersion:
+          type: string
+          maxLength: 80
+        discoveredPairs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              movedCount:
+                type: integer
+                minimum: 0
+                maximum: 200
+              penalty:
+                type: integer
+                minimum: 0
+                maximum: 5000
+            required:
+            - movedCount
+            - penalty
+          maxItems: 4
+          minItems: 0
+        message:
+          type: string
+          maxLength: 500
+      required:
+      - solveId
+      - baseRevision
+      - inputHash
+      - status
+      - options
+      - runs
+      - conflict
+      - postChangeFacts
+      - elapsedMs
+      - expiresAt
+      - solverVersion
+      - discoveredPairs
+      - message
+    CommitResult:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: *id001
+        revision:
+          $ref: '#/components/schemas/RevisionSummary'
+        candidateId: *id001
+        replayed: *id005
+      required:
+      - eventId
+      - revision
+      - candidateId
+      - replayed
+    ExportResult:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        format:
+          type: string
+          enum:
+          - csv
+          - json
+        sha256: *id008
+        downloadUrl:
+          type: string
+          maxLength: 4096
+          format: uri
+        expiresAt: *id007
+      required:
+      - revision
+      - format
+      - sha256
+      - downloadUrl
+      - expiresAt
+    DraftRulesRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        baseRevision: *id006
+        text:
+          type: string
+          maxLength: 2048
+          minLength: 1
+        guestIds:
+          type: array
+          items: *id004
+          maxItems: 200
+          minItems: 0
+      required:
+      - baseRevision
+      - text
+      - guestIds
+    DraftRulesResult:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - PROPOSED
+          - CLARIFY
+          - UNSUPPORTED
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          maxItems: 20
+          minItems: 0
+        questions:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 10
+          minItems: 0
+      required:
+      - status
+      - rules
+      - questions
+    DeleteResult:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: *id001
+        status:
+          type: string
+          enum:
+          - DELETING
+          - DELETED
+      required:
+      - eventId
+      - status
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+        version:
+          type: string
+          maxLength: 80
+      required:
+      - status
+      - version

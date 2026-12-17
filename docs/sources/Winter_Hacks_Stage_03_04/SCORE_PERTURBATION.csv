@@ -1,0 +1,101 @@
+candidate,criterion,delta,revised_score,revised_rank
+FlowWitness,J1 Idea/impact,-1,86.0,2
+FlowWitness,J1 Idea/impact,1,91.0,1
+FlowWitness,J2 Built on AWS,-1,86.5,2
+FlowWitness,J2 Built on AWS,1,90.5,1
+FlowWitness,J3 Design/usability,-1,87.0,2
+FlowWitness,J3 Design/usability,1,90.0,1
+FlowWitness,J4 Execution,-1,86.0,2
+FlowWitness,J4 Execution,1,91.0,1
+FlowWitness,J5 Demo,-1,87.0,2
+FlowWitness,J5 Demo,1,90.0,1
+InvoiceProof,J1 Idea/impact,-1,85.5,3
+InvoiceProof,J1 Idea/impact,1,90.5,1
+InvoiceProof,J2 Built on AWS,-1,86.0,2
+InvoiceProof,J2 Built on AWS,1,90.0,1
+InvoiceProof,J3 Design/usability,-1,86.5,2
+InvoiceProof,J3 Design/usability,1,89.5,1
+InvoiceProof,J4 Execution,-1,85.5,3
+InvoiceProof,J4 Execution,1,90.5,1
+InvoiceProof,J5 Demo,-1,86.5,2
+InvoiceProof,J5 Demo,1,89.5,1
+IntentLedger,J1 Idea/impact,-1,83.5,6
+IntentLedger,J1 Idea/impact,1,88.5,2
+IntentLedger,J2 Built on AWS,-1,84.0,4
+IntentLedger,J2 Built on AWS,1,88.0,3
+IntentLedger,J3 Design/usability,-1,84.5,3
+IntentLedger,J3 Design/usability,1,87.5,3
+IntentLedger,J4 Execution,-1,83.5,6
+IntentLedger,J4 Execution,1,88.5,2
+IntentLedger,J5 Demo,-1,84.5,3
+IntentLedger,J5 Demo,1,87.5,3
+RulePatch,J1 Idea/impact,-1,81.5,14
+RulePatch,J1 Idea/impact,1,86.5,3
+RulePatch,J2 Built on AWS,-1,82.0,11
+RulePatch,J2 Built on AWS,1,86.0,3
+RulePatch,J3 Design/usability,-1,82.5,11
+RulePatch,J3 Design/usability,1,85.5,4
+RulePatch,J4 Execution,-1,81.5,14
+RulePatch,J4 Execution,1,86.5,3
+RulePatch,J5 Demo,-1,82.5,11
+RulePatch,J5 Demo,1,85.5,4
+SeatShift,J1 Idea/impact,-1,81.0,14
+SeatShift,J1 Idea/impact,1,86.0,3
+SeatShift,J2 Built on AWS,-1,81.5,14
+SeatShift,J2 Built on AWS,1,85.5,4
+SeatShift,J3 Design/usability,-1,82.0,11
+SeatShift,J3 Design/usability,1,85.0,4
+SeatShift,J4 Execution,-1,81.0,14
+SeatShift,J4 Execution,1,86.0,3
+SeatShift,J5 Demo,-1,82.0,11
+SeatShift,J5 Demo,1,85.0,4
+ShiftRepair,J1 Idea/impact,-1,81.0,14
+ShiftRepair,J1 Idea/impact,1,86.0,3
+ShiftRepair,J2 Built on AWS,-1,81.5,14
+ShiftRepair,J2 Built on AWS,1,85.5,4
+ShiftRepair,J3 Design/usability,-1,82.0,11
+ShiftRepair,J3 Design/usability,1,85.0,4
+ShiftRepair,J4 Execution,-1,81.0,14
+ShiftRepair,J4 Execution,1,86.0,3
+ShiftRepair,J5 Demo,-1,82.0,11
+ShiftRepair,J5 Demo,1,85.0,4
+ReplayCapsule,J1 Idea/impact,-1,81.0,14
+ReplayCapsule,J1 Idea/impact,1,86.0,4
+ReplayCapsule,J2 Built on AWS,-1,81.5,14
+ReplayCapsule,J2 Built on AWS,1,85.5,4
+ReplayCapsule,J3 Design/usability,-1,82.0,14
+ReplayCapsule,J3 Design/usability,1,85.0,4
+ReplayCapsule,J4 Execution,-1,81.0,14
+ReplayCapsule,J4 Execution,1,86.0,4
+ReplayCapsule,J5 Demo,-1,82.0,14
+ReplayCapsule,J5 Demo,1,85.0,4
+FieldConfirm,J1 Idea/impact,-1,80.5,14
+FieldConfirm,J1 Idea/impact,1,85.5,4
+FieldConfirm,J2 Built on AWS,-1,81.0,14
+FieldConfirm,J2 Built on AWS,1,85.0,4
+FieldConfirm,J3 Design/usability,-1,81.5,14
+FieldConfirm,J3 Design/usability,1,84.5,4
+FieldConfirm,J4 Execution,-1,80.5,14
+FieldConfirm,J4 Execution,1,85.5,4
+FieldConfirm,J5 Demo,-1,81.5,14
+FieldConfirm,J5 Demo,1,84.5,4
+ScriptCheck,J1 Idea/impact,-1,80.5,14
+ScriptCheck,J1 Idea/impact,1,85.5,4
+ScriptCheck,J2 Built on AWS,-1,81.0,14
+ScriptCheck,J2 Built on AWS,1,85.0,4
+ScriptCheck,J3 Design/usability,-1,81.5,14
+ScriptCheck,J3 Design/usability,1,84.5,4
+ScriptCheck,J4 Execution,-1,80.5,14
+ScriptCheck,J4 Execution,1,85.5,4
+ScriptCheck,J5 Demo,-1,81.5,14
+ScriptCheck,J5 Demo,1,84.5,4
+DisclosureDiff,J1 Idea/impact,-1,80.0,15
+DisclosureDiff,J1 Idea/impact,1,85.0,4
+DisclosureDiff,J2 Built on AWS,-1,80.5,14
+DisclosureDiff,J2 Built on AWS,1,84.5,4
+DisclosureDiff,J3 Design/usability,-1,81.0,14
+DisclosureDiff,J3 Design/usability,1,84.0,4
+DisclosureDiff,J4 Execution,-1,80.0,15
+DisclosureDiff,J4 Execution,1,85.0,4
+DisclosureDiff,J5 Demo,-1,81.0,14
+DisclosureDiff,J5 Demo,1,84.0,4

@@ -1,0 +1,3 @@
+# Winter Hacks 2026 — Stages 03 & 04 package
+
+Start with [ranked catalogue](IDEA_CATALOGUE.md), then [top 10/top 5/top 3](TOP_10_TOP_5_TOP_3.md), [scoring and sensitivity](RANKING_AND_SENSITIVITY.md), and [brainstorming and refinement](BRAINSTORMING_AND_REFINEMENT_REPORT.md). `ideas/` contains all 30 independent candidate specifications; the top five have deeper technical, API and experimental detail, plus ReplayCapsule challenger. `SCORECARD.csv` is the full scoring and rank dataset; `SCORE_PERTURBATION.csv` shows one-criterion ±1 stress cases for the top ten. Mermaid diagrams render in compatible Markdown viewers. All documents planning only; no final selection. Stage 05 adversarial novelty validation is next. Read individual limitations before interpreting score.

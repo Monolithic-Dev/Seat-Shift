@@ -1,0 +1,78 @@
+status: planned_not_generated
+creation_allowed_from: '2026-12-17T08:00:00+05:30'
+synthetic_only: true
+version: null
+sha256: null
+licence: proposed CC0 for team-authored synthetic assets, pending owner approval
+counts:
+  development: 35
+  held_out: 15
+  tiny_oracle: separate, planned
+scale_targets:
+- 10
+- 30
+- 50
+- 100
+- 200
+families:
+- arrival
+- cancel
+- blocked_seat
+- accessibility
+- locked_conflict
+- pair_conflict
+- dense_preferences
+- no_op
+- multi_change
+split_policy: disjoint family/seed, freeze before held-out, record contamination
+ground_truth:
+- constructive verified witness
+- sound direct proof
+- tiny exhaustive oracle
+- unknown separate
+case_fields:
+- caseId
+- familyId
+- split
+- seed
+- baseline
+- changes
+- groundTruthStatus
+- witnessOrProof
+- generationVersion
+baseline_schema: ../contracts/schemas/Snapshot.schema.json
+methods:
+- B0 greedy
+- B1 full reoptimisation
+- B2 weighted CP-SAT
+- B3 epsilon frontier
+- B4 tiny oracle
+evaluation:
+  solver_budget_seconds: 16
+  workers: 1
+  raw_result_fields:
+  - datasetVersion
+  - caseId
+  - method
+  - repetition
+  - seed
+  - workerCount
+  - budgetMs
+  - hardware
+  - region
+  - containerDigest
+  - gitCommit
+  - solverVersion
+  - verifierVersion
+  - status
+  - optionCount
+  - objectivePairs
+  - anchorM
+  - anchorP
+  - valid
+  - violations
+  - elapsedMs
+  - cold
+  - errors
+  - costEstimate
+measured_results: null

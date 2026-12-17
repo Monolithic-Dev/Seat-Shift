@@ -1,0 +1,25 @@
+test_id,requirement,layer,expected,release_gate,status,evidence_path
+T01,R01,cloud,"Given invalid issuer, expiry, scope or token_use, protected calls fail; valid owner opens own events",True,not_run,evidence/tests/T01/
+T02,R02,security/cloud,Owner B gets 404 for all owner A event/revision/solve/export IDs; no mutation,True,not_run,evidence/tests/T02/
+T03,R03,e2e,Valid CSV/sample creates one draft; bad rows show row numbers and no partial write; repeat key creates one event,True,not_run,evidence/tests/T03/
+T04,R04,integration,Stale draft version returns 409; incomplete/invalid assignment cannot publish; valid baseline is revision 1,True,not_run,evidence/tests/T04/
+T05,R05,unit/e2e,"Duplicate IDs, self pairs, unknown IDs, unsupported constraints rejected; explicit lock retained",True,not_run,evidence/tests/T05/
+T06,R06,unit/e2e,Arrival/cancel/blocked seat/accessibility and explicit rule edits change working copy only; baseline hash unchanged,True,not_run,evidence/tests/T06/
+T07,R07,oracle,"Tiny example returns verified options (1,5) and (2,0) if both solved; no invented option on deadline",True,not_run,evidence/tests/T07/
+T08,R08,property,"Injected wrong score, duplicate seat, broken lock or inaccessible seat fails closed; zero invalid returned",True,not_run,evidence/tests/T08/
+T09,R09,unit/e2e,Locked A1 conflict proven; forced timeout UNKNOWN; model invalid is failure; no commit on any non-option,True,not_run,evidence/tests/T09/
+T10,R10,unit/e2e,Every move maps from original seat to new seat; new/canceled guests separate; costs match independent verifier,True,not_run,evidence/tests/T10/
+T11,R11,cloud concurrency,Two concurrent commits on same head: one advances revision; loser 409; retry original key returns same revision,True,not_run,evidence/tests/T11/
+T12,R12,cloud/e2e,"History preserves prior revision; CSV/JSON reflect requested revision; owner-only five-minute URL, safe cell encoding",True,not_run,evidence/tests/T12/
+T13,R13,cloud concurrency,"Duplicate solve key does not run again; cap 30/hour,100/day,500 event-wide; exhausted returns 429",True,not_run,evidence/tests/T13/
+T14,R14,cloud,Tombstoned event cannot solve/commit/export; resume bounded cleanup; no claim immediate backup erasure,True,not_run,evidence/tests/T14/
+T15,R15,cloud/e2e,"Browser solves on actual Lambda, reads DynamoDB persisted revision and downloads private S3 export",True,not_run,evidence/tests/T15/
+T16,R16,load,"200 guest/seat,30 tables,500 rules,50 changes,200KiB request,400KiB response; target p95≤25s at measured cap",True,not_run,evidence/tests/T16/
+T17,R17,browser,"Keyboard-only core journey at 390/768/1440 widths; focus, live status, reduced motion; no horizontal page overflow",True,not_run,evidence/tests/T17/
+T18,R18,benchmark,"50 synthetic scenarios (35 dev/15 held-out), B0–B3 equal 16s budgets; tiny exact oracle; raw results tied to commit",True,not_run,evidence/tests/T18/
+T19,R19,security,"Synthetic aliases only, no tokens/PII in logs, no public bucket, no browser AWS secret, dependency scan",True,not_run,evidence/tests/T19/
+T20,R20,fault,Timeout shows uncertain state; poll/retry same key; failed save preserves baseline; no fabricated result,True,not_run,evidence/tests/T20/
+T21,R21,audit,Public repo + under-180s video + writeup; actual traces/tests/metrics; chronological work and disclosures,True,not_run,evidence/tests/T21/
+T22,R22,model,Synthetic sentence only; model output schema validated; ambiguous aliases ask; no automatic mutation; feature disabled fallback,False,not_run,evidence/tests/T22/
+T23,R23,integration,Revalidate against current venue and active guest facts; never overwrite old revision; explicit review,False,not_run,evidence/tests/T23/
+T24,R24,browser,DuckDB optional offline summary agrees with raw metrics; motion respects reduced motion; no inactive controls,False,not_run,evidence/tests/T24/
