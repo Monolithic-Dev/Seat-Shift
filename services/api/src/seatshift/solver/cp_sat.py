@@ -11,6 +11,40 @@ from seatshift.domain.models import Assignment, Candidate, Guest, Snapshot, Solv
 from seatshift.verification.checker import canonical_digest, verify
 
 
+def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> tuple[Candidate, ...]:
+    """Enumerate verified assignments for bounded frontier/evaluation use.
+
+    This is deliberately bounded by the caller's deadline and is only used for
+    small supported instances. Large production instances should be handled by
+    the CP-SAT adapter at this same interface.
+    """
+    started = monotonic()
+    seats = tuple(seat for seat in snapshot.seats if seat.usable)
+    found: list[Candidate] = []
+
+    def visit(index: int, used: set[str], pairs: list[tuple[str, str]]) -> None:
+        if monotonic() - started >= deadline_seconds:
+            return
+        if index == len(snapshot.guests):
+            assignment = Assignment(tuple(pairs))
+            candidate = Candidate(assignment, _movement(snapshot.guests, assignment), 0, canonical_digest(assignment))
+            if not verify(snapshot, candidate):
+                found.append(candidate)
+            return
+        guest = snapshot.guests[index]
+        for seat in seats:
+            if seat.id in used or (guest.needs_accessible and not seat.accessible):
+                continue
+            pairs.append((guest.id, seat.id))
+            if _partial_rules_hold(snapshot, dict(pairs), index):
+                visit(index + 1, used | {seat.id}, pairs)
+            pairs.pop()
+
+    if len(seats) >= len(snapshot.guests):
+        visit(0, set(), [])
+    return tuple(found)
+
+
 def solve(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> SolveResult:
     started = monotonic()
     seats = tuple(seat for seat in snapshot.seats if seat.usable)
