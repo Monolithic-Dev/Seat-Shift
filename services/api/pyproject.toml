@@ -3,7 +3,7 @@ name = "seatshift-api"
 version = "0.1.0"
 description = "SeatShift optimization and independent verification core"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = ["ortools>=9.10,<10"]
 
 [build-system]
 requires = ["hatchling>=1.25,<2"]
