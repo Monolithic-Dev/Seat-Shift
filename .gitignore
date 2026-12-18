@@ -1,0 +1,78 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.crt
+
+# JavaScript / TypeScript / Vite
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+.vite/
+**/.vite/
+coverage/
+**/coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Python / uv
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+*.egg-info/
+
+# AWS SAM / CloudFormation / local deployment artifacts
+.aws-sam/
+samconfig.toml
+packaged.yaml
+template-export.json
+
+# Local infrastructure and tool state
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.serverless/
+.cdk.out/
+
+# Generated evidence, reports, and local fixtures
+docs/evidence/
+evidence/
+reports/
+*.log
+*.local
+
+# IDE and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Temporary archives and exports
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.tmp
