@@ -7,6 +7,8 @@ runtime dependencies; the boundary is ready for the OR-Tools CP-SAT adapter.
 
 from time import monotonic
 
+from ortools.sat.python import cp_model
+
 from seatshift.domain.models import Assignment, Candidate, Guest, Snapshot, SolveResult, SolveStatus
 from seatshift.verification.checker import canonical_digest, verify
 
@@ -46,6 +48,85 @@ def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) ->
 
 
 def solve(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> SolveResult:
+    return _solve_cp_sat(snapshot, deadline_seconds=deadline_seconds)
+
+
+def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult:
+    started = monotonic()
+    seats = tuple(seat for seat in snapshot.seats if seat.usable)
+    guests = snapshot.guests
+    if len(seats) < len(guests):
+        return SolveResult(SolveStatus.INFEASIBLE, None, ("not enough usable seats",), monotonic() - started)
+    model = cp_model.CpModel()
+    assignment = {
+        (guest.id, seat.id): model.new_bool_var(f"seat_{guest.id}_{seat.id}")
+        for guest in guests
+        for seat in seats
+    }
+    for guest in guests:
+        allowed = [assignment[(guest.id, seat.id)] for seat in seats if not guest.needs_accessible or seat.accessible]
+        if not allowed:
+            return SolveResult(SolveStatus.INFEASIBLE, None, (f"no accessible seat for {guest.id}",), monotonic() - started)
+        model.add_exactly_one(allowed)
+    for seat in seats:
+        model.add_at_most_one(assignment[(guest.id, seat.id)] for guest in guests)
+    for rule in snapshot.rules:
+        left, right = rule.guest_ids
+        left_tables = {
+            table.id: [assignment[(left, seat.id)] for seat in seats if seat.table_id == table.id]
+            for table in snapshot.tables
+        }
+        right_tables = {
+            table.id: [assignment[(right, seat.id)] for seat in seats if seat.table_id == table.id]
+            for table in snapshot.tables
+        }
+        if rule.type.value == "SAME_TABLE":
+            for table in snapshot.tables:
+                model.add(sum(left_tables[table.id]) == sum(right_tables[table.id]))
+        elif rule.type.value == "DIFFERENT_TABLE":
+            for table in snapshot.tables:
+                model.add(sum(left_tables[table.id]) + sum(right_tables[table.id]) <= 1)
+    moved = []
+    for guest in guests:
+        if guest.baseline_seat_id is None:
+            continue
+        baseline = assignment.get((guest.id, guest.baseline_seat_id))
+        if baseline is not None:
+            moved.append(1 - baseline)
+        else:
+            moved.append(1)
+    model.minimize(sum(moved))
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = max(0.001, deadline_seconds)
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 20261218
+    status = solver.solve(model)
+    elapsed = monotonic() - started
+    status_map = {
+        cp_model.OPTIMAL: SolveStatus.OPTIMAL,
+        cp_model.FEASIBLE: SolveStatus.FEASIBLE,
+        cp_model.INFEASIBLE: SolveStatus.INFEASIBLE,
+        cp_model.UNKNOWN: SolveStatus.UNKNOWN,
+        cp_model.MODEL_INVALID: SolveStatus.MODEL_INVALID,
+    }
+    result_status = status_map.get(status, SolveStatus.UNKNOWN)
+    if result_status not in (SolveStatus.OPTIMAL, SolveStatus.FEASIBLE):
+        return SolveResult(result_status, None, (), elapsed)
+    pairs = tuple(
+        (guest.id, seat.id)
+        for guest in guests
+        for seat in seats
+        if solver.value(assignment[(guest.id, seat.id)])
+    )
+    candidate_assignment = Assignment(pairs)
+    candidate = Candidate(candidate_assignment, _movement(guests, candidate_assignment), 0, canonical_digest(candidate_assignment))
+    errors = verify(snapshot, candidate)
+    if errors:
+        return SolveResult(SolveStatus.MODEL_INVALID, None, errors, elapsed)
+    return SolveResult(result_status, candidate, (), elapsed)
+
+
+def _solve_exhaustive_fallback(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> SolveResult:
     started = monotonic()
     seats = tuple(seat for seat in snapshot.seats if seat.usable)
     guests = snapshot.guests
