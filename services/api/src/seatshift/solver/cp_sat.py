@@ -10,7 +10,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from seatshift.domain.models import Assignment, Candidate, Guest, Snapshot, SolveResult, SolveStatus
-from seatshift.verification.checker import canonical_digest, verify
+from seatshift.verification.checker import canonical_digest, preference_penalty, verify
 
 
 def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> tuple[Candidate, ...]:
@@ -29,7 +29,7 @@ def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) ->
             return
         if index == len(snapshot.guests):
             assignment = Assignment(tuple(pairs))
-            candidate = Candidate(assignment, _movement(snapshot.guests, assignment), 0, canonical_digest(assignment))
+            candidate = Candidate(assignment, _movement(snapshot.guests, assignment), preference_penalty(snapshot, assignment), canonical_digest(assignment))
             if not verify(snapshot, candidate):
                 found.append(candidate)
             return
@@ -80,10 +80,10 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
             table.id: [assignment[(right, seat.id)] for seat in seats if seat.table_id == table.id]
             for table in snapshot.tables
         }
-        if rule.type.value == "SAME_TABLE":
+        if rule.hard and rule.type.value == "SAME_TABLE":
             for table in snapshot.tables:
                 model.add(sum(left_tables[table.id]) == sum(right_tables[table.id]))
-        elif rule.type.value == "DIFFERENT_TABLE":
+        elif rule.hard and rule.type.value == "DIFFERENT_TABLE":
             for table in snapshot.tables:
                 model.add(sum(left_tables[table.id]) + sum(right_tables[table.id]) <= 1)
     moved = []
@@ -95,7 +95,24 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
             moved.append(1 - baseline)
         else:
             moved.append(1)
-    model.minimize(sum(moved))
+    preference_terms = []
+    for rule in snapshot.rules:
+        if rule.hard or rule.type.value not in ("SAME_TABLE", "DIFFERENT_TABLE"):
+            continue
+        left, right = rule.guest_ids
+        for table in snapshot.tables:
+            left_here = model.new_bool_var(f"soft_left_{rule.id}_{table.id}")
+            right_here = model.new_bool_var(f"soft_right_{rule.id}_{table.id}")
+            model.add(left_here == sum(assignment[(left, seat.id)] for seat in seats if seat.table_id == table.id))
+            model.add(right_here == sum(assignment[(right, seat.id)] for seat in seats if seat.table_id == table.id))
+            together = model.new_bool_var(f"soft_{rule.id}_{table.id}")
+            model.add_bool_and([left_here, right_here]).only_enforce_if(together)
+            model.add_bool_or([left_here.Not(), right_here.Not()]).only_enforce_if(together.Not())
+            if rule.type.value == "SAME_TABLE":
+                preference_terms.append(1 - together)
+            else:
+                preference_terms.append(together)
+    model.minimize(sum(moved) * 1000 + sum(preference_terms))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.001, deadline_seconds)
     solver.parameters.num_search_workers = 1
@@ -119,7 +136,7 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
         if solver.value(assignment[(guest.id, seat.id)])
     )
     candidate_assignment = Assignment(pairs)
-    candidate = Candidate(candidate_assignment, _movement(guests, candidate_assignment), 0, canonical_digest(candidate_assignment))
+    candidate = Candidate(candidate_assignment, _movement(guests, candidate_assignment), preference_penalty(snapshot, candidate_assignment), canonical_digest(candidate_assignment))
     errors = verify(snapshot, candidate)
     if errors:
         return SolveResult(SolveStatus.MODEL_INVALID, None, errors, elapsed)

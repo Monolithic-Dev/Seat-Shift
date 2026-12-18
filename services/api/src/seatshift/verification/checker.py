@@ -35,9 +35,10 @@ def verify(snapshot: Snapshot, candidate: Candidate) -> tuple[str, ...]:
         if left not in table_by_guest or right not in table_by_guest:
             continue
         same = table_by_guest[left] == table_by_guest[right]
-        if rule.type in (RuleType.SAME_TABLE, RuleType.SAME_SEAT) and not same:
-            errors.append(f"rule violation: {rule.id}")
-        if rule.type == RuleType.DIFFERENT_TABLE and same:
+        violated = (rule.type in (RuleType.SAME_TABLE, RuleType.SAME_SEAT) and not same) or (
+            rule.type == RuleType.DIFFERENT_TABLE and same
+        )
+        if violated and rule.hard:
             errors.append(f"rule violation: {rule.id}")
     expected_digest = canonical_digest(candidate.assignment)
     if candidate.digest != expected_digest:
@@ -47,5 +48,25 @@ def verify(snapshot: Snapshot, candidate: Candidate) -> tuple[str, ...]:
     )
     if candidate.movement != expected_movement:
         errors.append("movement score mismatch")
+    if candidate.preference_penalty != preference_penalty(snapshot, candidate.assignment):
+        errors.append("preference penalty mismatch")
     return tuple(sorted(set(errors)))
+
+
+def preference_penalty(snapshot: Snapshot, assignment: Assignment) -> int:
+    seats = {seat.id: seat for seat in snapshot.seats}
+    mapping = assignment.as_dict()
+    tables = {guest: seats[seat].table_id for guest, seat in mapping.items() if seat in seats}
+    penalty = 0
+    for rule in snapshot.rules:
+        left, right = rule.guest_ids
+        if left not in tables or right not in tables:
+            continue
+        same = tables[left] == tables[right]
+        violated = (rule.type in (RuleType.SAME_TABLE, RuleType.SAME_SEAT) and not same) or (
+            rule.type == RuleType.DIFFERENT_TABLE and same
+        )
+        if violated and not rule.hard:
+            penalty += 1
+    return penalty
 
