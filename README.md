@@ -53,6 +53,198 @@ Application use cases ── solve / verify / commit / export
 
 The planned cloud boundary uses API Gateway, a protected Lambda container, Cognito PKCE, DynamoDB, private S3, ECR, SAM/CloudFormation, CloudWatch, and static hosting. Browser code must never receive AWS credentials or write directly to DynamoDB/S3.
 
+### System context
+
+```mermaid
+flowchart LR
+    Planner([Planner / venue operator])
+    Browser[SeatShift web workspace]
+    Identity[Cognito identity]
+    API[Protected SeatShift API]
+    Solver[CP-SAT solver + verifier]
+    State[(Authoritative revisions)]
+    Export[(Private exports)]
+    Evidence[Evaluation and audit evidence]
+    Planner --> Browser
+    Browser -->|PKCE sign-in| Identity
+    Browser -->|typed HTTPS + access token| API
+    API --> Solver
+    API --> State
+    API --> Export
+    Solver --> Evidence
+    State --> Evidence
+    Export -->|short-lived download| Browser
+```
+
+### Personas and user outcomes
+
+| Persona | Need | Trust boundary | Successful outcome |
+|---|---|---|---|
+| Planner | Repair a disruption without manually reshuffling the room | Browser is untrusted; API owns truth | Reviews verified options and selects one |
+| Venue operator | Preserve published history and explain changes | Revision writes are conditional and auditable | Publishes a new revision with evidence |
+| Reviewer / teammate | Reproduce the result and inspect limitations | Evidence is tied to commit, seed, and configuration | Re-runs tests and understands what is not proven |
+| Platform operator | Operate a protected, bounded service | IAM and deployment are separate from browser access | Deploys, observes, and rolls back a known artifact |
+
+### Primary user journey
+
+```mermaid
+journey
+    title Repair a seating plan after a disruption
+    section Prepare
+      Sign in with a controlled account: 5: Planner
+      Open an owned event: 5: Planner
+      Import or edit a draft snapshot: 4: Planner
+      Publish a valid baseline: 4: Planner
+    section Repair
+      Describe arrivals, cancellations, locks, or preferences: 4: Planner
+      Preview local changes without mutating history: 4: Planner
+      Request bounded repair options: 4: Planner
+      Review status, movement, preferences, and evidence: 5: Planner, Reviewer
+    section Commit
+      Select a verified option: 5: Planner
+      Confirm expected revision and changes: 5: Planner
+      Commit a new immutable revision: 5: Planner
+      Export the requested revision: 4: Planner
+```
+
+The journey describes the target product flow. Only the solver/evidence core
+is currently implemented; the sign-in, event, revision, and export screens are
+planned API/frontend work.
+
+### Repair process flow
+
+```mermaid
+flowchart TD
+    A[Published baseline] --> B[Typed disruption / constraint changes]
+    B --> C{Validate references and bounds}
+    C -->|invalid| D[Return structured issues; do not solve]
+    C -->|valid| E[Build immutable working snapshot]
+    E --> F[Reserve bounded solve budget and idempotency key]
+    F --> G[CP-SAT anchor and preference probes]
+    G --> H[Independent verifier recalculates validity and M/P]
+    H -->|any mismatch| I[Fail closed; expose no option]
+    H -->|verified| J[Return OPTIMAL / FEASIBLE / UNKNOWN / PARTIAL]
+    J --> K{Planner confirms option}
+    K -->|no| L[Keep baseline; discard working draft]
+    K -->|yes| M[Re-read head and verify expected revision]
+    M -->|stale/conflict| N[409; preserve draft and require re-preview]
+    M -->|current| O[Atomic new revision]
+    O --> P[Deterministic private export]
+```
+
+### Data and revision lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Published: validate and publish
+    Published --> Solving: bounded solve admission
+    Solving --> OptionsReady: verified options
+    Solving --> Unknown: deadline / unavailable proof
+    OptionsReady --> Published: no commit
+    OptionsReady --> Committing: explicit selection
+    Committing --> Published: atomic revision succeeds
+    Committing --> Conflict: head changed / stale base
+    Conflict --> OptionsReady: explicit re-preview
+    Published --> Tombstoned: delete requested
+    Tombstoned --> Deleted: bounded cleanup complete
+```
+
+The authoritative state model is designed around immutable published
+revisions, conditional writes, durable idempotency receipts, and bounded
+cleanup. The current repository does not yet contain those persistence
+adapters.
+
+### Trust boundaries and security controls
+
+```mermaid
+flowchart LR
+    subgraph Untrusted[Untrusted boundary]
+      B[Browser]
+      U[User input / CSV]
+    end
+    subgraph Trusted[Trusted application boundary]
+      H[HTTP validation + auth context]
+      D[Domain and application]
+      V[Independent verifier]
+    end
+    subgraph AWS[AWS managed boundary]
+      C[Cognito]
+      DB[DynamoDB]
+      S3[Private S3]
+      IAM[Runtime IAM role]
+    end
+    B -->|TLS + access token| H
+    U -->|bounded typed payload| H
+    H -->|validated DTO| D
+    D --> V
+    H -. issuer/scope checks .-> C
+    D -->|owner-scoped conditional writes| DB
+    D -->|role-mediated export| S3
+    IAM -. temporary credentials .-> D
+    B -. never receives AWS credentials .- DB
+    B -. never writes directly .- S3
+```
+
+### Target deployment topology
+
+```mermaid
+flowchart TD
+    Commit[Reviewed Git commit] --> CI[CI: locked install, lint, tests]
+    CI --> Image[Immutable Lambda image]
+    CI --> Web[Versioned static web build]
+    Image --> ECR[ECR immutable digest]
+    ECR --> Lambda[Lambda x86_64 / Python 3.12]
+    Web --> Hosting[Static HTTPS hosting]
+    Hosting --> Browser[Planner browser]
+    Browser --> Cognito[Cognito PKCE]
+    Browser --> Gateway[API Gateway HTTP API]
+    Gateway --> Lambda
+    Lambda --> DDB[(DynamoDB)]
+    Lambda --> S3[(Private S3)]
+    Lambda --> Logs[CloudWatch redacted logs]
+    IaC[SAM / CloudFormation change set] -. reviewed deploy .-> ECR
+    IaC -. reviewed deploy .-> Hosting
+    IaC -. reviewed deploy .-> Cognito
+```
+
+### Operational process
+
+```mermaid
+flowchart LR
+    Plan[Plan and ADR] --> Build[Implement on branch]
+    Build --> Verify[Unit, property, contract, browser tests]
+    Verify --> Review[PR review and CI]
+    Review --> Release[Tagged, reviewed artifact]
+    Release --> Smoke[Protected cloud smoke]
+    Smoke --> Observe[Metrics, logs, cost, evidence]
+    Observe --> Rollback{Release healthy?}
+    Rollback -->|yes| Record[Record evidence and continue]
+    Rollback -->|no| Revert[Stop and redeploy last tested artifact]
+```
+
+### Quality and evidence gates
+
+| Gate | Required evidence | Current state |
+|---|---|---|
+| Domain correctness | Unit and boundary tests | Partial core evidence present |
+| Solver correctness | CP-SAT status plus independent verifier | Present for current core |
+| Evaluation integrity | Frozen seed, dev/held-out split, raw output | Present in `eval/results` |
+| API contract | Generated client and contract tests | Pending API implementation |
+| Persistence integrity | Conditional race, idempotency, stale revision tests | Pending DynamoDB adapter |
+| Security | Auth, owner isolation, secret scan, dependency review | Pending full application |
+| UX accessibility | Keyboard journey at 390/768/1440 and browser evidence | Pending frontend |
+| Cloud readiness | Image digest, protected smoke, logs, cost and rollback evidence | Pending AWS implementation |
+
+### Non-functional targets
+
+The target design uses a 16-second aggregate solver budget, a 25-second Lambda
+timeout, bounded request/response sizes, deterministic seeds, one solver worker
+by default, owner isolation, and short-lived export URLs. These are design
+constraints and acceptance targets, not measured production guarantees. The
+supported event cap must be reduced if benchmark evidence cannot support the
+advertised limit.
+
 ## Repository layout
 
 ```text
