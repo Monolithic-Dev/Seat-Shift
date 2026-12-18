@@ -37,6 +37,7 @@ htmlcov/
 venv/
 ENV/
 *.egg-info/
+.uv-cache/
 
 # AWS SAM / CloudFormation / local deployment artifacts
 .aws-sam/
