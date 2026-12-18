@@ -1,2 +1,1 @@
 """Independent candidate verification."""
-

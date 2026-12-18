@@ -1,9 +1,4 @@
-"""Deterministic bounded assignment solver.
-
-The interface is intentionally solver-library agnostic.  The current exact
-engine uses branch-and-bound so local tests remain reproducible without native
-runtime dependencies; the boundary is ready for the OR-Tools CP-SAT adapter.
-"""
+"""Deterministic, bounded OR-Tools CP-SAT assignment solver."""
 
 from time import monotonic
 
@@ -13,7 +8,9 @@ from seatshift.domain.models import Assignment, Candidate, Guest, Snapshot, Solv
 from seatshift.verification.checker import canonical_digest, preference_penalty, verify
 
 
-def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> tuple[Candidate, ...]:
+def enumerate_verified(
+    snapshot: Snapshot, *, deadline_seconds: float = 16.0
+) -> tuple[Candidate, ...]:
     """Enumerate verified assignments for bounded frontier/evaluation use.
 
     This is deliberately bounded by the caller's deadline and is only used for
@@ -29,7 +26,12 @@ def enumerate_verified(snapshot: Snapshot, *, deadline_seconds: float = 16.0) ->
             return
         if index == len(snapshot.guests):
             assignment = Assignment(tuple(pairs))
-            candidate = Candidate(assignment, _movement(snapshot.guests, assignment), preference_penalty(snapshot, assignment), canonical_digest(assignment))
+            candidate = Candidate(
+                assignment,
+                _movement(snapshot.guests, assignment),
+                preference_penalty(snapshot, assignment),
+                canonical_digest(assignment),
+            )
             if not verify(snapshot, candidate):
                 found.append(candidate)
             return
@@ -56,7 +58,9 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
     seats = tuple(seat for seat in snapshot.seats if seat.usable)
     guests = snapshot.guests
     if len(seats) < len(guests):
-        return SolveResult(SolveStatus.INFEASIBLE, None, ("not enough usable seats",), monotonic() - started)
+        return SolveResult(
+            SolveStatus.INFEASIBLE, None, ("not enough usable seats",), monotonic() - started
+        )
     model = cp_model.CpModel()
     assignment = {
         (guest.id, seat.id): model.new_bool_var(f"seat_{guest.id}_{seat.id}")
@@ -64,12 +68,31 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
         for seat in seats
     }
     for guest in guests:
-        allowed = [assignment[(guest.id, seat.id)] for seat in seats if not guest.needs_accessible or seat.accessible]
+        allowed = [
+            assignment[(guest.id, seat.id)]
+            for seat in seats
+            if not guest.needs_accessible or seat.accessible
+        ]
         if not allowed:
-            return SolveResult(SolveStatus.INFEASIBLE, None, (f"no accessible seat for {guest.id}",), monotonic() - started)
+            return SolveResult(
+                SolveStatus.INFEASIBLE,
+                None,
+                (f"no accessible seat for {guest.id}",),
+                monotonic() - started,
+            )
         model.add_exactly_one(allowed)
     for seat in seats:
         model.add_at_most_one(assignment[(guest.id, seat.id)] for guest in guests)
+    for table in snapshot.tables:
+        model.add(
+            sum(
+                assignment[(guest.id, seat.id)]
+                for guest in guests
+                for seat in seats
+                if seat.table_id == table.id
+            )
+            <= table.capacity
+        )
     for rule in snapshot.rules:
         left, right = rule.guest_ids
         left_tables = {
@@ -100,18 +123,26 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
         if rule.hard or rule.type.value not in ("SAME_TABLE", "DIFFERENT_TABLE"):
             continue
         left, right = rule.guest_ids
+        together_terms = []
         for table in snapshot.tables:
             left_here = model.new_bool_var(f"soft_left_{rule.id}_{table.id}")
             right_here = model.new_bool_var(f"soft_right_{rule.id}_{table.id}")
-            model.add(left_here == sum(assignment[(left, seat.id)] for seat in seats if seat.table_id == table.id))
-            model.add(right_here == sum(assignment[(right, seat.id)] for seat in seats if seat.table_id == table.id))
+            model.add(
+                left_here
+                == sum(assignment[(left, seat.id)] for seat in seats if seat.table_id == table.id)
+            )
+            model.add(
+                right_here
+                == sum(assignment[(right, seat.id)] for seat in seats if seat.table_id == table.id)
+            )
             together = model.new_bool_var(f"soft_{rule.id}_{table.id}")
             model.add_bool_and([left_here, right_here]).only_enforce_if(together)
             model.add_bool_or([left_here.Not(), right_here.Not()]).only_enforce_if(together.Not())
-            if rule.type.value == "SAME_TABLE":
-                preference_terms.append(1 - together)
-            else:
-                preference_terms.append(together)
+            together_terms.append(together)
+        if rule.type.value == "SAME_TABLE":
+            preference_terms.append(1 - sum(together_terms))
+        else:
+            preference_terms.append(sum(together_terms))
     model.minimize(sum(moved) * 1000 + sum(preference_terms))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.001, deadline_seconds)
@@ -136,55 +167,16 @@ def _solve_cp_sat(snapshot: Snapshot, *, deadline_seconds: float) -> SolveResult
         if solver.value(assignment[(guest.id, seat.id)])
     )
     candidate_assignment = Assignment(pairs)
-    candidate = Candidate(candidate_assignment, _movement(guests, candidate_assignment), preference_penalty(snapshot, candidate_assignment), canonical_digest(candidate_assignment))
+    candidate = Candidate(
+        candidate_assignment,
+        _movement(guests, candidate_assignment),
+        preference_penalty(snapshot, candidate_assignment),
+        canonical_digest(candidate_assignment),
+    )
     errors = verify(snapshot, candidate)
     if errors:
         return SolveResult(SolveStatus.MODEL_INVALID, None, errors, elapsed)
     return SolveResult(result_status, candidate, (), elapsed)
-
-
-def _solve_exhaustive_fallback(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> SolveResult:
-    started = monotonic()
-    seats = tuple(seat for seat in snapshot.seats if seat.usable)
-    guests = snapshot.guests
-    if len(seats) < len(guests):
-        return SolveResult(SolveStatus.INFEASIBLE, None, ("not enough usable seats",), monotonic() - started)
-    best: Candidate | None = None
-    timed_out = False
-
-    def visit(index: int, used: set[str], pairs: list[tuple[str, str]]) -> None:
-        nonlocal best, timed_out
-        if monotonic() - started >= deadline_seconds:
-            timed_out = True
-            return
-        if index == len(guests):
-            assignment = Assignment(tuple(pairs))
-            movement = _movement(guests, assignment)
-            candidate = Candidate(assignment, movement, 0, canonical_digest(assignment))
-            if verify(snapshot, candidate):
-                return
-            if best is None or (candidate.movement, candidate.preference_penalty) < (
-                best.movement,
-                best.preference_penalty,
-            ):
-                best = candidate
-            return
-        guest = guests[index]
-        for seat in seats:
-            if seat.id in used or (guest.needs_accessible and not seat.accessible):
-                continue
-            pairs.append((guest.id, seat.id))
-            if _partial_rules_hold(snapshot, dict(pairs), index):
-                visit(index + 1, used | {seat.id}, pairs)
-            pairs.pop()
-
-    visit(0, set(), [])
-    elapsed = monotonic() - started
-    if best is None:
-        status = SolveStatus.UNKNOWN if timed_out else SolveStatus.INFEASIBLE
-    else:
-        status = SolveStatus.FEASIBLE if timed_out else SolveStatus.OPTIMAL
-    return SolveResult(status, best, (), elapsed)
 
 
 def _movement(guests: tuple[Guest, ...], assignment: Assignment) -> int:
@@ -205,4 +197,3 @@ def _partial_rules_hold(snapshot: Snapshot, mapping: dict[str, str], index: int)
         if rule.type.value == "DIFFERENT_TABLE" and same:
             return False
     return True
-

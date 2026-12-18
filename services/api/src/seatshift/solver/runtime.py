@@ -8,4 +8,3 @@ def native_solver_version() -> str:
     except ImportError as exc:  # pragma: no cover - exercised in bad deployments
         raise RuntimeError("OR-Tools is required for the production solver runtime") from exc
     return str(getattr(ortools, "__version__", "unknown"))
-

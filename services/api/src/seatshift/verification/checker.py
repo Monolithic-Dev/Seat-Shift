@@ -29,7 +29,9 @@ def verify(snapshot: Snapshot, candidate: Candidate) -> tuple[str, ...]:
             errors.append(f"unusable seat: {seat_id}")
         if guest is not None and guest.needs_accessible and not seat.accessible:
             errors.append(f"accessibility violation: {guest_id}")
-    table_by_guest = {guest: seats[seat].table_id for guest, seat in mapping.items() if seat in seats}
+    table_by_guest = {
+        guest: seats[seat].table_id for guest, seat in mapping.items() if seat in seats
+    }
     for rule in snapshot.rules:
         left, right = rule.guest_ids
         if left not in table_by_guest or right not in table_by_guest:
@@ -44,7 +46,9 @@ def verify(snapshot: Snapshot, candidate: Candidate) -> tuple[str, ...]:
     if candidate.digest != expected_digest:
         errors.append("candidate digest mismatch")
     expected_movement = sum(
-        1 for guest_id, seat_id in mapping.items() if guests[guest_id].baseline_seat_id not in (None, seat_id)
+        1
+        for guest_id, seat_id in mapping.items()
+        if guests[guest_id].baseline_seat_id not in (None, seat_id)
     )
     if candidate.movement != expected_movement:
         errors.append("movement score mismatch")
@@ -69,4 +73,3 @@ def preference_penalty(snapshot: Snapshot, assignment: Assignment) -> int:
         if violated and not rule.hard:
             penalty += 1
     return penalty
-

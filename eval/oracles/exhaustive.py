@@ -12,7 +12,9 @@ def best(snapshot: Snapshot) -> Candidate | None:
         return None
     winner: Candidate | None = None
     for seats in permutations(usable, len(snapshot.guests)):
-        assignment = Assignment(tuple((guest.id, seat) for guest, seat in zip(snapshot.guests, seats)))
+        assignment = Assignment(
+            tuple((guest.id, seat) for guest, seat in zip(snapshot.guests, seats))
+        )
         movement = sum(
             guest.baseline_seat_id not in (None, seat)
             for guest, (_, seat) in zip(snapshot.guests, assignment.guest_to_seat)
@@ -23,4 +25,3 @@ def best(snapshot: Snapshot) -> Candidate | None:
         if winner is None or candidate.movement < winner.movement:
             winner = candidate
     return winner
-
