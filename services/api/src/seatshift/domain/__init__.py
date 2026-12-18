@@ -1,0 +1,2 @@
+"""Immutable domain types."""
+

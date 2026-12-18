@@ -1,0 +1,32 @@
+[project]
+name = "seatshift-api"
+version = "0.1.0"
+description = "SeatShift optimization and independent verification core"
+requires-python = ">=3.12,<3.13"
+dependencies = ["ortools>=9.10,<10"]
+
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/seatshift"]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<9", "hypothesis>=6.100,<7"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
