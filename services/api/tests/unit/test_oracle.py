@@ -22,4 +22,3 @@ def test_exhaustive_oracle_finds_zero_move_solution() -> None:
     result = oracle_best()(model)
     assert result is not None
     assert result.movement == 0
-

@@ -16,4 +16,3 @@ def explain_infeasibility(snapshot: Snapshot) -> tuple[str, ...]:
         if rule.type is RuleType.SAME_SEAT:
             explanations.append(f"rule {rule.id} requests an unsupported shared-seat constraint")
     return tuple(explanations)
-

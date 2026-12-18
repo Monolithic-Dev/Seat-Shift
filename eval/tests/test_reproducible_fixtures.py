@@ -18,4 +18,3 @@ def test_fixture_seed_reproduces_35_dev_and_15_held_out() -> None:
     assert fixtures[:35] == generator.generate()[:35]
     assert fixtures[35:] == generator.generate()[35:]
     assert len({item["seed"] for item in fixtures}) == 50
-

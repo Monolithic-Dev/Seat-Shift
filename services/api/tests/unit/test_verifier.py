@@ -18,4 +18,3 @@ def test_verifier_rejects_digest_and_score_tampering() -> None:
     errors = verify(snapshot(), candidate)
     assert "candidate digest mismatch" in errors
     assert "movement score mismatch" in errors
-

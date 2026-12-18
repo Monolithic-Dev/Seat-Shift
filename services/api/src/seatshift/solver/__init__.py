@@ -1,2 +1,1 @@
 """Bounded deterministic seating solver."""
-

@@ -19,7 +19,8 @@ def frontier(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> FrontierR
     if not candidates:
         return FrontierResult((), SolveStatus.INFEASIBLE, False)
     nondominated = tuple(
-        candidate for candidate in candidates
+        candidate
+        for candidate in candidates
         if not any(
             other.movement <= candidate.movement
             and other.preference_penalty <= candidate.preference_penalty
@@ -27,6 +28,9 @@ def frontier(snapshot: Snapshot, *, deadline_seconds: float = 16.0) -> FrontierR
             for other in candidates
         )
     )
-    options = tuple(sorted(nondominated, key=lambda item: (item.movement, item.preference_penalty, item.digest))[:3])
+    options = tuple(
+        sorted(
+            nondominated, key=lambda item: (item.movement, item.preference_penalty, item.digest)
+        )[:3]
+    )
     return FrontierResult(options, SolveStatus.OPTIMAL, len(options) < len(nondominated))
-

@@ -3,9 +3,8 @@
 import json
 from pathlib import Path
 
-from seatshift.domain.models import Guest, Seat, Snapshot, Table
-
 from baselines.run import run_baselines
+from seatshift.domain.models import Guest, Seat, Snapshot, Table
 
 
 def make_snapshot(index: int) -> Snapshot:
@@ -24,10 +23,11 @@ def main() -> None:
             records.append({"case": f"synthetic-{index:03d}", "split": split, **row})
     output = Path("eval/results/raw_results.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps({"seed": 20261218, "records": records}, indent=2) + "\n")
+    output.write_text(
+        json.dumps({"seed": 20261218, "records": records}, indent=2) + "\n"
+    )
     print(f"wrote {len(records)} rows for 35 dev / 15 held-out cases to {output}")
 
 
 if __name__ == "__main__":
     main()
-

@@ -110,7 +110,11 @@ def _validate_snapshot(snapshot: Snapshot) -> None:
         raise ValueError("duplicate table or seat id")
     if len(set(guest_ids)) != len(guest_ids):
         raise ValueError("duplicate guest id")
-    table_set, seat_map, guest_set = set(table_ids), {seat.id: seat for seat in snapshot.seats}, set(guest_ids)
+    table_set, seat_map, guest_set = (
+        set(table_ids),
+        {seat.id: seat for seat in snapshot.seats},
+        set(guest_ids),
+    )
     for seat in snapshot.seats:
         if seat.table_id not in table_set:
             raise ValueError(f"unknown table for seat {seat.id}")
@@ -118,6 +122,9 @@ def _validate_snapshot(snapshot: Snapshot) -> None:
         if guest.baseline_seat_id is not None and guest.baseline_seat_id not in seat_map:
             raise ValueError(f"unknown baseline seat for guest {guest.id}")
     for rule in snapshot.rules:
-        if not rule.id or len(rule.guest_ids) != 2 or any(g not in guest_set for g in rule.guest_ids):
+        if (
+            not rule.id
+            or len(rule.guest_ids) != 2
+            or any(g not in guest_set for g in rule.guest_ids)
+        ):
             raise ValueError(f"invalid rule {rule.id}")
-

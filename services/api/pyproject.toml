@@ -13,7 +13,7 @@ build-backend = "hatchling.build"
 packages = ["src/seatshift"]
 
 [dependency-groups]
-dev = ["pytest>=8.3,<9", "hypothesis>=6.100,<7"]
+dev = ["pytest>=8.3,<9", "hypothesis>=6.100,<7", "ruff>=0.8,<1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

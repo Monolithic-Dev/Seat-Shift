@@ -12,4 +12,3 @@ def test_frontier_returns_unique_verified_options() -> None:
     assert result.options
     assert len({option.digest for option in result.options}) == len(result.options)
     assert all(option.movement >= 0 for option in result.options)
-

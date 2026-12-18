@@ -1,2 +1,1 @@
 """SeatShift trusted optimization core."""
-

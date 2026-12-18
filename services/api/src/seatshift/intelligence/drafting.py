@@ -29,5 +29,6 @@ def draft_rules(text: str, *, enabled: bool = False) -> DraftResult:
         return DraftResult(DraftStatus.DISABLED)
     if not text.strip() or len(text) > 2048:
         return DraftResult(DraftStatus.UNSUPPORTED)
-    return DraftResult(DraftStatus.CLARIFY, ("Model adapter is not configured; use the manual editor.",))
-
+    return DraftResult(
+        DraftStatus.CLARIFY, ("Model adapter is not configured; use the manual editor.",)
+    )
