@@ -17,9 +17,6 @@ jobs:
   api:
     name: API quality and tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/api
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,13 +32,13 @@ jobs:
         run: uv python install 3.12
 
       - name: Install locked dependencies
-        run: uv sync --locked --group dev
+        run: uv sync --locked --project services/api --group dev
 
       - name: Check formatting
-        run: uv run ruff format --check src tests ../../eval
+        run: uv run --project services/api ruff format --check services/api/src services/api/tests eval
 
       - name: Lint
-        run: uv run ruff check src tests ../../eval
+        run: uv run --project services/api ruff check services/api/src services/api/tests eval
 
       - name: Test
-        run: uv run pytest ../../eval/tests tests
+        run: uv run --project services/api pytest eval/tests services/api/tests
