@@ -19,10 +19,10 @@
 ## Task Checklist (Slice Batch 1: Tasks 1–5)
 
 - [x] **Task 1:** Record ADR-025 Alignment Decisions (`docs/adr/ADR-025-bootstrap-alignment.md`, `docs/progress/B.md`, `docs/progress/INTEGRATION.md`)
-- [ ] **Task 2:** Pin Python 3.12 CI Gate
-- [ ] **Task 3:** Configure Root JS Workspace Governance
-- [ ] **Task 4:** Implement FastAPI Settings Health Slice
-- [ ] **Task 5:** Implement Canonical Domain Validators
+- [x] **Task 2:** Pin Python 3.12 CI Gate (`.python-version`, `services/api/pyproject.toml`, `services/api/uv.lock`, `.github/workflows/ci.yml`)
+- [x] **Task 3:** Configure Root JS Workspace Governance (`pnpm-workspace.yaml`, `package.json`, `.github/CODEOWNERS`, `.github/pull_request_template.md`, `CONTRIBUTING.md`)
+- [x] **Task 4:** Implement FastAPI Settings Health Slice (`services/api/src/seatshift/api/{__init__,settings,errors,main}.py`, `tests/unit/test_health.py`)
+- [x] **Task 5:** Implement Canonical Domain Validators (`services/api/src/seatshift/domain/{rules,canonical}.py`, `tests/fixtures/six_seat_sample.json`, `tests/unit/test_canonical.py`)
 
 ## Notes
 

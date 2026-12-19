@@ -18,7 +18,7 @@ Role B does **not** edit `solver/` or `verification/` directly. Please align the
 
 1. **Domain Fields:** Support `schemaVersion=1`, `title`, `Table.label`, `Guest.alias`, `Snapshot.assignments`, `LOCK`, `HARD_SAME`, `HARD_DIFFERENT`, `PREFER_SAME`, `PREFER_DIFFERENT`, and `Rule.weight` (`1..10`).
 2. **Verifier (`verification/checker.py`):** Check `LOCK` rules and `table.capacity` explicitly, and sum `rule.weight` (not `1`) for soft penalty `P`.
-3. **Solver (`solver/cp_sat.py`):** Enforce `LOCK` constraints, scale objective `P*(|G_old|+1)+M` with `rule.weight`, return `SolverRun` telemetry, and emit structured assumption/conflict cores (`SOLVER_SUFFICIENT`/`UNCONFIRMED`).
+3. **Solver (`solver/cp_sat.py`):** Enforce `LOCK` constraints, scale objective `P*(|G_old|+1)+M` with `rule.weight`, return `SolverRun` telemetry, emit structured assumption/conflict cores (`SOLVER_SUFFICIENT`/`UNCONFIRMED`), and fix strict `mypy` error at `solver/cp_sat.py:120` (`int` appended to `list[LinearExpr]`, temporarily suppressed in `pyproject.toml`).
 4. **Frontier (`solver/frontier.py`):** Replace backtracking `enumerate_verified` with the bounded 4-call CP-SAT sweep (`m, m+1, m+3, m+7`) returning non-dominated pairs including `(M=1, P=5)` and `(M=2, P=0)` on the canonical 6-seat fixture when `G6` arrives needing `A1`.
 
 ## Role C Handoff Notes
