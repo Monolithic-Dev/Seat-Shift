@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -11,8 +12,14 @@ export default function EventsPage() {
       <h1 className="mb-6 text-2xl font-semibold">Events</h1>
       {/* Queries read the clock, which cannot be prerendered outside Suspense. */}
       <Suspense fallback={<EventListSkeleton />}>
-        <EventList />
+        <SignedInEvents />
       </Suspense>
     </main>
   );
+}
+
+/** Layouts do not run again on every navigation, so the page checks too. */
+async function SignedInEvents() {
+  await auth.protect();
+  return <EventList />;
 }

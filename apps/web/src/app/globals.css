@@ -1,26 +1,112 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Day: a bright room in mist and pine. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --page: #edf3f1;
+  --surface: #ffffff;
+  --ink: #10261f;
+  --muted: #4c625a;
+  --line: #cbd8d3;
+  --control: #708880;
+  --primary: #0f5b4a;
+  --primary-hover: #0a4739;
+  --on-primary: #ffffff;
+  --together: #c8452b;
+  --glow: #f2a65a;
+  --focus: #155d9b;
+}
+
+/* Evening: the same room in midnight green, lit by candles. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #081410;
+  --surface: #10211b;
+  --ink: #ebf4f0;
+  --muted: #9db6ad;
+  --line: #23392f;
+  --control: #6d897e;
+  --primary: #f5b36c;
+  --primary-hover: #ffc888;
+  --on-primary: #2a1705;
+  --together: #ff8a6b;
+  --glow: #f5b36c;
+  --focus: #8cc8ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-together: var(--together);
+  --color-glow: var(--glow);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
+  --font-display: var(--font-bricolage);
+  --animate-rise: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 1s ease both;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    transition:
+      background-color 0.6s ease,
+      color 0.3s ease;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
 }

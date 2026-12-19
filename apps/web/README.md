@@ -8,9 +8,23 @@ cp apps/web/.env.example apps/web/.env.local
 pnpm dev
 ```
 
-The app runs on <http://localhost:5173>. Keep that port: it is the only origin the API allows by default (`cors_origins` in `services/api/src/seatshift/api/settings.py`) and the one the Cognito callback URLs use.
+The app runs on <http://localhost:3000>. Keep that port: it is the only origin the API allows by default (`cors_origins` in `services/api/src/seatshift/api/settings.py`) and the one the Cognito callback URLs in `infra/sam/template.yaml` use.
 
 Other scripts: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+
+## Sign-in
+
+[Clerk](https://clerk.com/docs/nextjs) handles sign-in. Copy the development keys into `.env.local` from `apps/web`:
+
+```bash
+pnpm dlx clerk@latest auth login
+pnpm dlx clerk@latest link      # choose the "Seat Shift" application
+pnpm dlx clerk@latest env pull
+```
+
+`/` is public; `/dashboard` and `/events` need sign-in. Call `await auth.protect()` in every page, route handler and server function that needs it, inside `<Suspense>`: `src/proxy.ts` only makes the session available, it does not protect anything.
+
+The API still verifies Cognito tokens, so it rejects Clerk's. Until that changes, run it with `AUTH_MODE=local_bypass`, where every user shares one set of events.
 
 ## API types
 
