@@ -1,0 +1,20 @@
+# SeatShift multi-role ownership boundaries (see docs/SeatShift_TEAM_EXECUTION_MASTER.md)
+# Role A — Optimization, Verification & Evaluation
+/services/api/src/seatshift/solver/       @sharvesh
+/services/api/src/seatshift/verification/ @sharvesh
+/services/api/src/seatshift/intelligence/ @sharvesh
+/eval/                                    @sharvesh
+
+# Role B — Platform, API, Persistence, Infra & Integration
+/services/api/src/seatshift/domain/       @ramkumar
+/services/api/src/seatshift/application/  @ramkumar
+/services/api/src/seatshift/ports/        @ramkumar
+/services/api/src/seatshift/adapters/     @ramkumar
+/services/api/src/seatshift/api/          @ramkumar
+/infra/                                   @ramkumar
+/.github/                                 @ramkumar
+/docs/adr/                                @ramkumar
+/docs/progress/INTEGRATION.md             @ramkumar
+
+# Role C — Product Experience & Frontend
+/apps/web/                                @mahakisore
