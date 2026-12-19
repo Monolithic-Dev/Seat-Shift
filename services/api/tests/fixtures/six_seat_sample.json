@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "title": "Six-Seat Canonical Sample",
+  "guests": [
+    { "guestId": "G1", "alias": "Guest 1", "needsAccessible": false },
+    { "guestId": "G2", "alias": "Guest 2", "needsAccessible": false },
+    { "guestId": "G3", "alias": "Guest 3", "needsAccessible": false },
+    { "guestId": "G4", "alias": "Guest 4", "needsAccessible": false },
+    { "guestId": "G5", "alias": "Guest 5", "needsAccessible": false }
+  ],
+  "tables": [
+    { "tableId": "A", "label": "Table A", "capacity": 3 },
+    { "tableId": "B", "label": "Table B", "capacity": 3 }
+  ],
+  "seats": [
+    { "seatId": "A1", "tableId": "A", "accessible": true, "usable": true },
+    { "seatId": "A2", "tableId": "A", "accessible": false, "usable": true },
+    { "seatId": "A3", "tableId": "A", "accessible": false, "usable": true },
+    { "seatId": "B1", "tableId": "B", "accessible": false, "usable": true },
+    { "seatId": "B2", "tableId": "B", "accessible": false, "usable": true },
+    { "seatId": "B3", "tableId": "B", "accessible": false, "usable": true }
+  ],
+  "rules": [
+    { "ruleId": "lock-g2", "type": "LOCK", "guestId": "G2", "seatId": "A2" },
+    {
+      "ruleId": "pref-1",
+      "type": "PREFER_SAME",
+      "guestA": "G1",
+      "guestB": "G2",
+      "weight": 5
+    }
+  ],
+  "assignments": [
+    { "guestId": "G1", "seatId": "A1" },
+    { "guestId": "G2", "seatId": "A2" },
+    { "guestId": "G3", "seatId": "A3" },
+    { "guestId": "G4", "seatId": "B1" },
+    { "guestId": "G5", "seatId": "B3" }
+  ]
+}
