@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from seatshift.api.errors import register_exception_handlers, resolve_request_id
+from seatshift.api.limits import PayloadLimitMiddleware
 from seatshift.api.settings import Settings
 
 
@@ -33,6 +34,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = cfg
 
+    app.add_middleware(
+        PayloadLimitMiddleware,
+        max_request_bytes=cfg.max_request_bytes,
+        max_response_bytes=cfg.max_response_bytes,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
