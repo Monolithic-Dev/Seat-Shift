@@ -1,0 +1,54 @@
+"""Authenticated repair routes (solve, poll solve)."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Header, Request, Response
+
+from seatshift.api.auth import Principal
+from seatshift.api.deps import get_current_principal
+from seatshift.api.errors import ErrorCode, SeatShiftError
+from seatshift.api.schemas import SolveRequestDTO, SolveResultDTO
+from seatshift.application.solve import SolveService
+
+router = APIRouter(tags=["repair"])
+
+
+def get_solve_service(request: Request) -> SolveService:
+    service: SolveService | None = getattr(request.app.state, "solve_service", None)
+    if service is None:
+        raise SeatShiftError(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            503,
+            "Solve service is not configured.",
+        )
+    return service
+
+
+@router.post("/events/{event_id}/solve", response_model=SolveResultDTO)
+async def solve_event(
+    event_id: str,
+    body: SolveRequestDTO,
+    response: Response,
+    principal: Principal = Depends(get_current_principal),  # noqa: B008
+    service: SolveService = Depends(get_solve_service),  # noqa: B008
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> SolveResultDTO:
+    result, status_code = service.submit_solve(
+        principal.owner_id,
+        event_id,
+        base_revision=body.baseRevision,
+        changes=body.changes,
+        idempotency_key=idempotency_key,
+    )
+    response.status_code = status_code
+    return result
+
+
+@router.get("/events/{event_id}/solves/{solve_id}", response_model=SolveResultDTO)
+async def get_solve(
+    event_id: str,
+    solve_id: str,
+    principal: Principal = Depends(get_current_principal),  # noqa: B008
+    service: SolveService = Depends(get_solve_service),  # noqa: B008
+) -> SolveResultDTO:
+    return service.get_solve(principal.owner_id, event_id, solve_id)
