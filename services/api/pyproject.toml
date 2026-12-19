@@ -3,7 +3,16 @@ name = "seatshift-api"
 version = "0.1.0"
 description = "SeatShift optimization and independent verification core"
 requires-python = ">=3.12,<3.13"
-dependencies = ["ortools>=9.10,<10"]
+dependencies = [
+    "ortools>=9.10,<10",
+    "fastapi>=0.115,<1",
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.6,<3",
+    "boto3>=1.35,<2",
+    "pyjwt[crypto]>=2.9,<3",
+    "mangum>=0.19,<1",
+    "uvicorn>=0.32,<1",
+]
 
 [build-system]
 requires = ["hatchling>=1.25,<2"]
@@ -13,7 +22,15 @@ build-backend = "hatchling.build"
 packages = ["src/seatshift"]
 
 [dependency-groups]
-dev = ["pytest>=8.3,<9", "hypothesis>=6.100,<7", "ruff>=0.8,<1"]
+dev = [
+    "pytest>=8.3,<9",
+    "hypothesis>=6.100,<7",
+    "ruff>=0.8,<1",
+    "mypy>=1.13,<2",
+    "httpx>=0.27,<1",
+    "pytest-cov>=5,<7",
+    "pyyaml>=6,<7",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -25,6 +42,21 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["ortools.*", "boto3.*", "botocore.*", "mangum.*", "yaml.*"]
+ignore_missing_imports = true
+
+# Temporary: Role A owns solver/cp_sat.py (pre-existing LinearExpr vs int mismatch at line 120).
+# Remove this override when Role A's A02-A07 alignment PR lands.
+[[tool.mypy.overrides]]
+module = ["seatshift.solver.cp_sat"]
+ignore_errors = true
 
 [tool.pyright]
 pythonVersion = "3.12"

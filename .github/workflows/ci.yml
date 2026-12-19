@@ -40,5 +40,8 @@ jobs:
       - name: Lint
         run: uv run --project services/api ruff check services/api/src services/api/tests eval
 
+      - name: Typecheck
+        run: uv run --project services/api mypy --config-file services/api/pyproject.toml services/api/src
+
       - name: Test
         run: uv run --project services/api pytest eval/tests services/api/tests
