@@ -1,0 +1,270 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: SeatShift P0 serverless stack (Cognito PKCE, HTTP API JWT, Lambda x86_64 OR-Tools, DynamoDB, Private SSE-S3).
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+  CorsOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Exact allowed frontend origin (e.g., Amplify Hosting URL).
+  CallbackUrl:
+    Type: String
+    Default: http://localhost:5173/auth/callback
+    Description: Exact Cognito PKCE redirect URI.
+  LogoutUrl:
+    Type: String
+    Default: http://localhost:5173/
+    Description: Exact Cognito logout redirect URI.
+  CognitoDomainPrefix:
+    Type: String
+    Default: seatshift-dev-auth
+    Description: Globally unique Cognito hosted UI domain prefix.
+
+Globals:
+  Function:
+    Tracing: PassThrough
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "seatshift-${Stage}-users"
+      AutoVerifiedAttributes:
+        - email
+      UsernameAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "seatshift-${Stage}-web"
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      SupportedIdentityProviders:
+        - COGNITO
+      CallbackURLs:
+        - !Ref CallbackUrl
+      LogoutURLs:
+        - !Ref LogoutUrl
+      ExplicitAuthFlows:
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref UserPool
+
+  SeatShiftTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "seatshift-${Stage}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  ExportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "seatshift-exports-${Stage}-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireExportsAfter7Days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  ExportsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ExportsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt ExportsBucket.Arn
+              - !Sub "${ExportsBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": "false"
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/seatshift-api-${Stage}"
+      RetentionInDays: 14
+
+  ApiHttp:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - Idempotency-Key
+          - X-Request-Id
+        ExposeHeaders:
+          - X-Request-Id
+        AllowCredentials: false
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
+            IdentitySource: "$request.header.Authorization"
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: ../../services/api
+      DockerTag: !Sub "seatshift-api-${Stage}"
+    Properties:
+      FunctionName: !Sub "seatshift-api-${Stage}"
+      PackageType: Image
+      Architectures:
+        - x86_64
+      MemorySize: 2048
+      Timeout: 25
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          STAGE: !Ref Stage
+          AWS_REGION_NAME: !Ref AWS::Region
+          AUTH_MODE: cognito
+          COGNITO_USER_POOL_ID: !Ref UserPool
+          COGNITO_CLIENT_ID: !Ref UserPoolClient
+          DYNAMODB_TABLE_NAME: !Ref SeatShiftTable
+          EXPORT_BUCKET_NAME: !Ref ExportsBucket
+          CORS_ORIGINS: !Ref CorsOrigin
+          AI_ENABLED: "false"
+      Policies:
+        - Statement:
+            - Sid: DynamoTableScopedAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:BatchWriteItem
+                - dynamodb:ConditionCheckItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !GetAtt SeatShiftTable.Arn
+            - Sid: PrivateExportsBucketScopedAccess
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
+              Resource:
+                - !Sub "${ExportsBucket.Arn}/exports/*"
+            - Sid: PrivateExportsBucketListScoped
+              Effect: Allow
+              Action:
+                - s3:ListBucket
+              Resource:
+                - !GetAtt ExportsBucket.Arn
+              Condition:
+                StringLike:
+                  "s3:prefix":
+                    - "exports/*"
+      Events:
+        PublicHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ApiHttp
+            Path: /health
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        ProtectedRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ApiHttp
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API base URL.
+    Value: !Sub "https://${ApiHttp}.execute-api.${AWS::Region}.amazonaws.com"
+  UserPoolId:
+    Description: Cognito User Pool ID.
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Cognito PKCE public client ID.
+    Value: !Ref UserPoolClient
+  CognitoDomain:
+    Description: Cognito hosted UI base URL.
+    Value: !Sub "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
+  DynamoTableName:
+    Description: DynamoDB single-table name.
+    Value: !Ref SeatShiftTable
+  ExportBucketName:
+    Description: Private SSE-S3 export bucket name.
+    Value: !Ref ExportsBucket
