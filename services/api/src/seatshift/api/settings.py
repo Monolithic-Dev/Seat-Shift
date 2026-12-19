@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     dynamodb_table_name: str | None = None
     export_bucket_name: str | None = None
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:3000"
 
     max_guests: int = Field(default=200, ge=1, le=200)
     max_seats: int = Field(default=200, ge=1, le=200)

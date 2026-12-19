@@ -11,15 +11,15 @@ Parameters:
       - prod
   CorsOrigin:
     Type: String
-    Default: http://localhost:5173
+    Default: http://localhost:3000
     Description: Exact allowed frontend origin (e.g., Amplify Hosting URL).
   CallbackUrl:
     Type: String
-    Default: http://localhost:5173/auth/callback
+    Default: http://localhost:3000/auth/callback
     Description: Exact Cognito PKCE redirect URI.
   LogoutUrl:
     Type: String
-    Default: http://localhost:5173/
+    Default: http://localhost:3000/
     Description: Exact Cognito logout redirect URI.
   CognitoDomainPrefix:
     Type: String

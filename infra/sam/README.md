@@ -21,9 +21,9 @@ sam deploy \
   --resolve-image-repos \
   --parameter-overrides \
     Stage=dev \
-    CorsOrigin=http://localhost:5173 \
-    CallbackUrl=http://localhost:5173/auth/callback \
-    LogoutUrl=http://localhost:5173/ \
+    CorsOrigin=http://localhost:3000 \
+    CallbackUrl=http://localhost:3000/auth/callback \
+    LogoutUrl=http://localhost:3000/ \
     CognitoDomainPrefix=<globally-unique-prefix>
 ```
 
