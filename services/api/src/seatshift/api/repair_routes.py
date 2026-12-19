@@ -30,7 +30,12 @@ def get_solve_service(request: Request) -> SolveService:
     return service
 
 
-@router.post("/events/{event_id}/solve", response_model=SolveResultDTO)
+@router.post(
+    "/events/{event_id}/solve",
+    response_model=SolveResultDTO,
+    operation_id="solve",
+    responses={202: {"model": SolveResultDTO, "description": "Solve still running"}},
+)
 async def solve_event(
     event_id: str,
     body: SolveRequestDTO,
@@ -71,7 +76,11 @@ def get_commit_service(request: Request) -> CommitService:
     return service
 
 
-@router.post("/events/{event_id}/commit", response_model=CommitResultDTO)
+@router.post(
+    "/events/{event_id}/commit",
+    response_model=CommitResultDTO,
+    operation_id="commit",
+)
 async def commit_event(
     event_id: str,
     body: CommitRequestDTO,

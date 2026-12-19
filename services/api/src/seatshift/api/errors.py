@@ -38,7 +38,7 @@ class ErrorCode(StrEnum):
 class Issue(BaseModel):
     """Structured issue item inside Error envelope."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
     code: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     message: str = Field(max_length=400)
@@ -48,7 +48,7 @@ class Issue(BaseModel):
 class ErrorEnvelope(BaseModel):
     """Canonical Error response schema."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
     code: ErrorCode
     message: str = Field(max_length=500)

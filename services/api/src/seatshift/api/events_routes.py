@@ -30,7 +30,12 @@ def get_event_service(request: Request) -> EventService:
     return service
 
 
-@router.post("/events", response_model=EventDetailDTO, status_code=201)
+@router.post(
+    "/events",
+    response_model=EventDetailDTO,
+    status_code=201,
+    responses={200: {"model": EventDetailDTO, "description": "Idempotent replay"}},
+)
 async def create_event(
     body: CreateEventDTO,
     response: Response,
@@ -82,7 +87,11 @@ async def update_draft(
     )
 
 
-@router.post("/events/{event_id}/publish", response_model=EventDetailDTO)
+@router.post(
+    "/events/{event_id}/publish",
+    response_model=EventDetailDTO,
+    operation_id="publish",
+)
 async def publish_baseline(
     event_id: str,
     body: PublishDTO,
