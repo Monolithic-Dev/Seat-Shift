@@ -339,3 +339,36 @@ class LocalStore:
             if idempotency_key is not None:
                 self._commit_idem[(owner_id, event_id, idempotency_key)] = (rev, candidate_id)
             return rev, False
+
+    def mark_deleting(self, owner_id: str, event_id: str) -> str:
+        with self._lock:
+            stored = self._events.get((owner_id, event_id))
+            if stored is None:
+                raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Event not found.")
+            now = format_iso_utc(self._clock.now())
+            stored.record = EventRecord(
+                event_id=stored.record.event_id,
+                title=stored.record.title,
+                status="DELETING",
+                head_revision=stored.record.head_revision,
+                draft_version=stored.record.draft_version,
+                updated_at=now,
+            )
+            return "DELETING"
+
+    def cleanup_deleted(self, owner_id: str, event_id: str) -> int:
+        with self._lock:
+            removed = self._events.pop((owner_id, event_id), None)
+            if removed is None:
+                return 0
+            self._publish_idem = {
+                k: v
+                for k, v in self._publish_idem.items()
+                if not (k[0] == owner_id and k[1] == event_id)
+            }
+            self._commit_idem = {
+                k: v
+                for k, v in self._commit_idem.items()
+                if not (k[0] == owner_id and k[1] == event_id)
+            }
+            return 1 + len(removed.revisions)
