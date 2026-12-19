@@ -7,7 +7,13 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from seatshift.api.auth import Principal
 from seatshift.api.deps import get_current_principal
 from seatshift.api.errors import ErrorCode, SeatShiftError
-from seatshift.api.schemas import CreateEventDTO, EventDetailDTO, EventPageDTO
+from seatshift.api.schemas import (
+    CreateEventDTO,
+    EventDetailDTO,
+    EventPageDTO,
+    PublishDTO,
+    UpdateDraftDTO,
+)
 from seatshift.application.events import EventService
 
 router = APIRouter(tags=["events"])
@@ -59,3 +65,34 @@ async def get_event(
     service: EventService = Depends(get_event_service),  # noqa: B008
 ) -> EventDetailDTO:
     return service.get_event(principal.owner_id, event_id)
+
+
+@router.put("/events/{event_id}/draft", response_model=EventDetailDTO)
+async def update_draft(
+    event_id: str,
+    body: UpdateDraftDTO,
+    principal: Principal = Depends(get_current_principal),  # noqa: B008
+    service: EventService = Depends(get_event_service),  # noqa: B008
+) -> EventDetailDTO:
+    return service.update_draft(
+        principal.owner_id,
+        event_id,
+        expected_draft_version=body.expectedDraftVersion,
+        snapshot_dto=body.snapshot,
+    )
+
+
+@router.post("/events/{event_id}/publish", response_model=EventDetailDTO)
+async def publish_baseline(
+    event_id: str,
+    body: PublishDTO,
+    principal: Principal = Depends(get_current_principal),  # noqa: B008
+    service: EventService = Depends(get_event_service),  # noqa: B008
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> EventDetailDTO:
+    return service.publish_baseline(
+        principal.owner_id,
+        event_id,
+        expected_draft_version=body.expectedDraftVersion,
+        idempotency_key=idempotency_key,
+    )
