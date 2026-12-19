@@ -31,6 +31,7 @@ class LocalStore:
         self._events: dict[tuple[str, str], _StoredEvent] = {}
         self._create_idem: dict[tuple[str, str], tuple[str, str]] = {}
         self._publish_idem: dict[tuple[str, str, str], str] = {}
+        self._commit_idem: dict[tuple[str, str, str], tuple[RevisionRecord, str]] = {}
         self._quota_global: int = 0
         self._quota_hourly: dict[tuple[str, str], int] = {}
         self._quota_daily: dict[tuple[str, str], int] = {}
@@ -277,3 +278,64 @@ class LocalStore:
             self._quota_hourly[hour_bucket] = self._quota_hourly.get(hour_bucket, 0) + 1
             self._quota_daily[day_bucket] = self._quota_daily.get(day_bucket, 0) + 1
             return True
+
+    def commit_revision(
+        self,
+        owner_id: str,
+        event_id: str,
+        *,
+        expected_revision: int,
+        snapshot: EventSnapshot,
+        moved_count: int,
+        penalty: int,
+        candidate_id: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[RevisionRecord, bool]:
+        with self._lock:
+            stored = self._events.get((owner_id, event_id))
+            if stored is None:
+                raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Event not found.")
+            if stored.record.status == "DELETING":
+                raise SeatShiftError(ErrorCode.STALE_REVISION, 409, "Event is deleting.")
+            if idempotency_key is not None:
+                idem_key = (owner_id, event_id, idempotency_key)
+                existing = self._commit_idem.get(idem_key)
+                if existing is not None:
+                    prev_rev, prev_cid = existing
+                    if prev_cid != candidate_id:
+                        raise SeatShiftError(
+                            ErrorCode.IDEMPOTENCY_MISMATCH,
+                            409,
+                            "Idempotency key already used with a different candidate.",
+                        )
+                    return prev_rev, True
+            if stored.record.head_revision != expected_revision:
+                raise SeatShiftError(
+                    ErrorCode.STALE_REVISION,
+                    409,
+                    "Event head revision has advanced.",
+                )
+            new_rev_num = expected_revision + 1
+            now = format_iso_utc(self._clock.now())
+            snap_hash = state_hash(snapshot)
+            rev = RevisionRecord(
+                revision=new_rev_num,
+                parent_revision=expected_revision,
+                created_at=now,
+                snapshot_hash=snap_hash,
+                moved_count=moved_count,
+                penalty=penalty,
+                snapshot=snapshot,
+            )
+            stored.revisions[new_rev_num] = rev
+            stored.record = EventRecord(
+                event_id=stored.record.event_id,
+                title=snapshot.title,
+                status="PUBLISHED",
+                head_revision=new_rev_num,
+                draft_version=stored.record.draft_version,
+                updated_at=now,
+            )
+            if idempotency_key is not None:
+                self._commit_idem[(owner_id, event_id, idempotency_key)] = (rev, candidate_id)
+            return rev, False
