@@ -7,11 +7,12 @@
   },
   "scripts": {
     "dev": "pnpm --filter @seatshift/web dev",
+    "dev:api": "uv run --project services/api uvicorn seatshift.api.main:app --reload --reload-dir services/api/src --port 8000",
     "build": "pnpm --filter @seatshift/web build",
     "lint": "pnpm --filter @seatshift/web lint",
     "typecheck": "pnpm --filter @seatshift/web typecheck",
     "test": "pnpm --filter @seatshift/web test",
-    "openapi:types": "pnpm --filter @seatshift/web openapi:types",
+    "generate-types": "pnpm --filter @seatshift/web generate-types",
     "prepare": "husky"
   },
   "devDependencies": {
