@@ -10,7 +10,7 @@ pnpm dev
 
 The app runs on <http://localhost:5173>. Keep that port: it is the only origin the API allows by default (`cors_origins` in `services/api/src/seatshift/api/settings.py`) and the one the Cognito callback URLs use.
 
-Other scripts: `pnpm build`, `pnpm lint`, `pnpm typecheck`.
+Other scripts: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 
 ## API types
 
@@ -26,6 +26,51 @@ Commit the generated files, so the web app builds without the API running, but d
 ```ts
 import type { SnapshotDTO, SolveResultDTO } from "@/lib/api/generated";
 ```
+
+## Server state
+
+[TanStack Query](https://tanstack.com/query) owns everything that comes from the API. Do not copy it into React state, context or a store: read it with the hooks again instead, since they share one cache. Local state is for unsaved edits and selections.
+
+| Module | Reads | Writes |
+|---|---|---|
+| `src/features/events` | `useEventList`, `useEvent` | `useCreateEvent`, `useSaveDraft`, `usePublishEvent`, `useDeleteEvent` |
+| `src/features/revisions` | `useRevisionList`, `useRevision` | `useExportRevision` |
+| `src/features/repair` | `useSolve` | `useSubmitSolve`, `useCommitOption` |
+
+Each `*-queries.ts` file holds its keys, query functions and options together. Every key starts with the owner, and everything about one event sits under that event:
+
+```text
+[owner, "events", "list"]
+[owner, "events", "event", eventId, "detail"]
+[owner, "events", "event", eventId, "revisions", "list"]
+[owner, "events", "event", eventId, "revisions", "detail", revision]
+[owner, "events", "event", eventId, "solves", solveId]
+```
+
+What each write does to the cache:
+
+| Write | Optimistic | Written from the response | Refetched |
+|---|---|---|---|
+| Create | No | Event | Event list |
+| Save draft | Yes, rolls back on failure | Event | Event list; the event too after a failure |
+| Publish | No | Event | Event list, revision list; only the event and event list after a failure |
+| Delete | Shows `DELETING`, rolls back on failure | Removes the event's subtree | Event list |
+| Solve | No | Solve | Nothing |
+| Commit | No | Latest revision number | Event, event list, revision list |
+| Export | No | Nothing, because the link is private | Nothing |
+
+Publish and commit are never optimistic: a revision exists only once the server confirms it.
+
+Create, publish, solve and commit need an idempotency key. Add it when the user acts, and repeat the same variables to retry that action:
+
+```ts
+commit.mutate(withIdempotencyKey({ solveId, candidateId, expectedRevision }));
+commit.mutate(commit.variables); // after a timeout: same body, same key
+```
+
+Render queries with `QueryView` (`src/shared/ui/query-view.tsx`), which covers loading, error, empty, background refetch, failed refetch, stale and offline. `src/features/events/event-list.tsx` is the example to copy. Keep components that use queries inside `<Suspense>`, as `src/app/events/page.tsx` does.
+
+When sign-in lands, pass the user's ID to `ServerStateProvider`, give the token to `setAccessTokenSource`, and call `clearServerState` on sign-out.
 
 ## Linting
 
