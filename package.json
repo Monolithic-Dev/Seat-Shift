@@ -11,6 +11,11 @@
     "lint": "pnpm --filter @seatshift/web lint",
     "typecheck": "pnpm --filter @seatshift/web typecheck",
     "test": "pnpm --filter @seatshift/web test",
-    "openapi:types": "pnpm --filter @seatshift/web openapi:types"
+    "openapi:types": "pnpm --filter @seatshift/web openapi:types",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0"
   }
 }
