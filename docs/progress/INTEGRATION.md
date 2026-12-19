@@ -7,7 +7,7 @@
 
 | Gate | Scope | Status | Notes |
 |---|---|---|---|
-| **Contract Freeze** | `openapi.yaml` + `six_seat_sample.json` + Pydantic DTOs | In progress | `six_seat_sample.json` lands in Task 5; DTO sync lands in Task 7 |
+| **Contract Freeze** | `openapi.yaml` + `six_seat_sample.json` + Pydantic DTOs | Complete (Role B) | `six_seat_sample.json` + `domain/changes.py` + `api/schemas.py` + `test_openapi_sync.py` passing; ready for Role C `openapi:types` |
 | **`INT01`** | Live HTTP API JWT -> Lambda OR-Tools -> DynamoDB verified solve | Pending | Target after Task 16 (Checkpoint 6) |
 | **`INT02`** | Full P0 E2E (`import -> publish -> solve -> commit -> history -> export -> delete`) | Pending | Target after Task 20 (Checkpoint 8) |
 | **`INT03` / `INT04`** | Security audit, latency benchmark, rollback drill, `v0.1.0` handoff | Pending | Target after Task 24 (Checkpoint 10) |
