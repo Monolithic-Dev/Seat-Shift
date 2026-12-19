@@ -38,24 +38,3 @@ export function createQueryClient(): QueryClient {
     },
   });
 }
-
-let browserCache: { ownerId: string; client: QueryClient } | undefined;
-
-/**
- * One client per server render, and one per signed-in owner in the browser.
- * Changing owner clears the previous owner's cache.
- */
-export function getQueryClient(ownerId: string): QueryClient {
-  if (typeof window === "undefined") return createQueryClient();
-  if (browserCache?.ownerId !== ownerId) {
-    browserCache?.client.clear();
-    browserCache = { ownerId, client: createQueryClient() };
-  }
-  return browserCache.client;
-}
-
-/** Call on sign-out, so no private data stays in memory. */
-export function clearServerState(): void {
-  browserCache?.client.clear();
-  browserCache = undefined;
-}

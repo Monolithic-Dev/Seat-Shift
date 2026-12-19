@@ -2,12 +2,7 @@ import { expect, test } from "vitest";
 
 import { ApiError, type ApiErrorCode } from "@/lib/api/client";
 
-import {
-  clearServerState,
-  getQueryClient,
-  readRetryDelay,
-  shouldRetryRead,
-} from "./query-client";
+import { readRetryDelay, shouldRetryRead } from "./query-client";
 
 function failure(status: number | null, code: ApiErrorCode): ApiError {
   return new ApiError({ status, code, message: code });
@@ -36,19 +31,4 @@ test("waits longer after a rate limit", () => {
     readRetryDelay(0, failure(429, "RATE_LIMITED")),
   ).toBeGreaterThanOrEqual(10_000);
   expect(readRetryDelay(0, failure(503, "INTERNAL_ERROR"))).toBeLessThan(2_000);
-});
-
-test("keeps one client per owner and clears it when the owner changes", () => {
-  const first = getQueryClient("alice");
-  first.setQueryData(["alice", "events"], "private");
-  expect(getQueryClient("alice")).toBe(first);
-
-  const second = getQueryClient("bob");
-
-  expect(second).not.toBe(first);
-  expect(first.getQueryCache().getAll()).toHaveLength(0);
-
-  second.setQueryData(["bob", "events"], "private");
-  clearServerState();
-  expect(second.getQueryCache().getAll()).toHaveLength(0);
 });

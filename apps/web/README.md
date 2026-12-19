@@ -84,7 +84,9 @@ commit.mutate(commit.variables); // after a timeout: same body, same key
 
 Render queries with `QueryView` (`src/shared/ui/query-view.tsx`), which covers loading, error, empty, background refetch, failed refetch, stale and offline. `src/features/events/event-list.tsx` is the example to copy. Keep components that use queries inside `<Suspense>`, as `src/app/events/page.tsx` does.
 
-When sign-in lands, pass the user's ID to `ServerStateProvider`, give the token to `setAccessTokenSource`, and call `clearServerState` on sign-out.
+The Clerk and TanStack Query providers are in `src/app/providers/providers.tsx`, which the root layout uses. The cache is emptied when the user signs out or changes. Wrap new sections that use queries in `OwnerProvider`, as `src/app/events/layout.tsx` does: it supplies the user's ID for the query keys.
+
+When the API accepts Clerk tokens, give the token to `setAccessTokenSource`.
 
 ## Linting
 
