@@ -1,30 +1,20 @@
 # Role B Progress Log — Platform & Integration Lead
 
 **Scope:** `B01`–`B10` & `INT01`–`INT04`  
-**Active Branch:** `feat/role-b-tasks-1-5` (based on `main` @ `5631757`)  
 **Target Region:** `ap-south-1` (explicit override; workstation default is `ap-northeast-1`)  
 **Cost Ceiling:** `$12` AWS budget cap
 
-## Environment Pre-Flight (2026-12-19)
+## P0 Task Completion Summary (`Tasks 1–24`)
 
-| Tool / Check | Status | Notes |
-|---|---|---|
-| `uv` | Installed (`0.11.2`) | Use `uv python install 3.12` (system `python` is `3.9.11`) |
-| `node` / `pnpm` | Installed (`v22.16.0` / `12.4.1`) | Root workspace ready for Role C's `@seatshift/web` |
-| `docker` | Installed (`29.5.3`) | Used for `linux/amd64` Lambda container in Task 8 |
-| `aws-cli` | Installed (`2.34.63`) | Always pass `--region ap-south-1` |
-| `sam` CLI | Pending install | Required before Task 10 (`infra/sam/template.yaml` deploy) |
-| AWS STS & Budget | Pending verification | Verify caller identity & `$12` alert before provisioning |
+- [x] **Tasks 1–5 (PR #5, merged `26fbd5a`):** ADR-025, Python `3.12.13` + `uv.lock` + `mypy` CI gate, root JS workspace + `CODEOWNERS`, typed Settings + `ErrorEnvelope` + `GET /health`, canonical Stage 09 models + `six_seat_sample.json`.
+- [x] **Tasks 6–10 (PR #6, merged `80d9498`):** `validate_snapshot` + pure 8-change engine, frozen OpenAPI Pydantic DTOs (`27` components synced), `200 KiB`/`400 KiB` limits + Mangum handler + `Dockerfile`, Cognito RS256 JWKS auth + spoof resistance, least-privilege `infra/sam/template.yaml` + static contract tests.
+- [x] **Tasks 11–15 (PR #7, merged `7610b50`):** Hexagonal ports + `LocalStore`, `EventService` + `DynamoEventsAdapter` + CRUD routes, draft CAS + atomic `REV#00000001` publish, fail-closed `SolverBridge`, 3-bucket `QuotaService` + `DynamoQuotaAdapter`.
+- [x] **Tasks 16–20 (`feat/role-b-tasks-16-20`):** `SolveService` + `DynamoSolveAdapter` + `202` polling, `CommitService` + `DynamoCommitAdapter` (`[200, 409]` race proven), read-only `RevisionService` + `DynamoRevisionsAdapter`, formula-safe CSV/JSON `ExportService` + `S3ExportsAdapter`, tombstone `LifecycleService` + `DynamoLifecycleAdapter`.
+- [x] **Tasks 21–24 (`feat/role-b-tasks-21-24`):** `SECURITY.md` + `test_aws_security.py`, `eval/cloud_latency.py` + unit tests, `PRIOR_WORK_AND_AI_DISCLOSURE.md`, `PROJECT_STATUS.md`, `infra/sam/TEARDOWN.md`.
 
-## Task Checklist (Slice Batch 1: Tasks 1–5)
+## Remaining External Items (Not Role B Code)
 
-- [x] **Task 1:** Record ADR-025 Alignment Decisions (`docs/adr/ADR-025-bootstrap-alignment.md`, `docs/progress/B.md`, `docs/progress/INTEGRATION.md`)
-- [x] **Task 2:** Pin Python 3.12 CI Gate (`.python-version`, `services/api/pyproject.toml`, `services/api/uv.lock`, `.github/workflows/ci.yml`)
-- [x] **Task 3:** Configure Root JS Workspace Governance (`pnpm-workspace.yaml`, `package.json`, `.github/CODEOWNERS`, `.github/pull_request_template.md`, `CONTRIBUTING.md`)
-- [x] **Task 4:** Implement FastAPI Settings Health Slice (`services/api/src/seatshift/api/{__init__,settings,errors,main}.py`, `tests/unit/test_health.py`)
-- [x] **Task 5:** Implement Canonical Domain Validators (`services/api/src/seatshift/domain/{rules,canonical}.py`, `tests/fixtures/six_seat_sample.json`, `tests/unit/test_canonical.py`)
-
-## Notes
-
-- Role A's `services/api/src/seatshift/domain/models.py`, `solver/`, `verification/`, `intelligence/`, and `eval/` remain untouched in Tasks 1–5 to avoid merge conflicts and keep existing tests green.
-- Canonical Stage 09 models live in `domain/canonical.py` and `domain/rules.py` for clean compatibility and adapter bridging in Task 14.
+- **Optional P1 Task 25:** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — intentionally deferred.
+- **Live AWS deploy (`INT01`–`INT04` live verification):** Install SAM CLI and refresh valid AWS STS credentials (`InvalidClientTokenId` observed in `ap-south-1`).
+- **Role A alignment:** Tracked in `docs/progress/INTEGRATION.md` (`LOCK`, `table.capacity`, weighted `P`, 4-call CP-SAT frontier, `solver/cp_sat.py:120`).
+- **Role C frontend:** `apps/web/` not yet pushed.
