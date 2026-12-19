@@ -24,4 +24,5 @@ Role B does **not** edit `solver/` or `verification/` directly. Please align the
 ## Role C Handoff Notes
 
 - Root `pnpm-workspace.yaml` and `package.json` will delegate to `@seatshift/web` under `apps/web/`.
+- Role B's fail-closed `adapters/solver_bridge.py` (`verify_candidate`) now guards all Stage 09 invariants (`LOCK`, `table.capacity`, weighted `P`, accessibility, usable seats, `M` excluding arrivals) and raises `VERIFY_FAILED (500)` on any unverified solver output.
 - Share planned Amplify Hosting origin (`https://main.<appId>.amplifyapp.com`) so Cognito `/auth/callback` and HTTP API CORS match on initial SAM deploy (Task 10).
