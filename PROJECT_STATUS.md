@@ -1,0 +1,25 @@
+# SeatShift Project Status (`Role B` P0 Closeout)
+
+**Updated:** 2026-12-19  
+**Target Stack:** AWS `ap-south-1` (`Mumbai`), serverless (`<= $12` budget ceiling), `AI_ENABLED=false` default.
+
+## Completed P0 Role B Scope (`Tasks 1–24`)
+
+| Group | Tasks | Status | Evidence |
+|---|---|---|---|
+| **0 · Bootstrap & Governance** | Tasks 1–3 | Complete | `ADR-025`, `.python-version` (`3.12`), `uv.lock`, `mypy` CI gate, `pnpm-workspace.yaml`, `CODEOWNERS`, `CONTRIBUTING.md` |
+| **1 · Health & Contract Freeze** | Tasks 4–7 | Complete | `settings.py`, `errors.py`, `main.py` (`GET /health`), `domain/{rules,canonical,changes}.py`, `six_seat_sample.json`, `api/schemas.py`, `test_openapi_sync.py` |
+| **2 · Container, Auth & SAM** | Tasks 8–10 | Code & Tests Complete (`sam deploy` blocked by missing CLI/STS) | `limits.py`, `lambda_handler.py`, `Dockerfile`, `auth.py`, `deps.py`, `infra/sam/template.yaml`, `test_sam_template.py` |
+| **3 · Drafts & Publish** | Tasks 11–13 | Complete | `ports/`, `LocalStore`, `EventService`, `DynamoEventsAdapter`, `POST/GET /events`, `PUT /draft`, `POST /publish` |
+| **4 · Solver Bridge & Quotas** | Tasks 14–16 | Complete | `SolverPort`, fail-closed `SolverBridge`, `QuotaService`, `DynamoQuotaAdapter`, `SolveService`, `DynamoSolveAdapter`, `POST /solve`, `GET /solves/{solveId}` |
+| **5 · Commit, History, S3 & Delete** | Tasks 17–20 | Complete | `CommitService`, `DynamoCommitAdapter` (`[200, 409]` race proven), `RevisionService`, `DynamoRevisionsAdapter`, `ExportService` (formula-safe CSV + SSE-S3), `LifecycleService`, `DynamoLifecycleAdapter`, `DELETE /events/{id}` |
+| **6 · Hardening, Latency & Release** | Tasks 21–24 | Code & Docs Complete (live AWS checks pending) | `SECURITY.md`, `test_aws_security.py`, `eval/cloud_latency.py`, `PRIOR_WORK_AND_AI_DISCLOSURE.md`, `infra/sam/TEARDOWN.md` |
+
+## Pending External Blockers (Before Live Demo)
+
+1. Install **AWS SAM CLI** and refresh valid AWS credentials (`aws sts get-caller-identity --region ap-south-1`).
+2. Confirm `<= $12` AWS billing budget alert, then run `docker build` + `sam deploy` (`infra/sam/README.md`).
+3. Execute live `eval/cloud_latency.py --api-url <ApiUrl>` and live DynamoDB/S3/CloudWatch smoke checks (`INT01`–`INT04`).
+4. Optional **Task 25 (P1):** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — deferred until P0 live demo passes.
+5. Role A alignment follow-up (`docs/progress/INTEGRATION.md`): `LOCK`, `table.capacity`, weighted `P`, 4-call CP-SAT frontier, and `solver/cp_sat.py:120` mypy fix.
+6. Role C frontend (`apps/web/`) integration once pushed.
