@@ -87,3 +87,36 @@ class EventService:
         if detail is None:
             raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Event not found.")
         return _to_detail_dto(detail)
+
+    def update_draft(
+        self,
+        owner_id: str,
+        event_id: str,
+        *,
+        expected_draft_version: int,
+        snapshot_dto: SnapshotDTO,
+    ) -> EventDetailDTO:
+        snapshot = parse_snapshot_dto(snapshot_dto)
+        detail = self._repo.update_draft(
+            owner_id,
+            event_id,
+            expected_draft_version=expected_draft_version,
+            snapshot=snapshot,
+        )
+        return _to_detail_dto(detail)
+
+    def publish_baseline(
+        self,
+        owner_id: str,
+        event_id: str,
+        *,
+        expected_draft_version: int,
+        idempotency_key: str | None = None,
+    ) -> EventDetailDTO:
+        detail = self._repo.publish_baseline(
+            owner_id,
+            event_id,
+            expected_draft_version=expected_draft_version,
+            idempotency_key=idempotency_key,
+        )
+        return _to_detail_dto(detail)
