@@ -68,10 +68,28 @@ test("shows loading, then the events", async () => {
   expect(screen.getByText("Up to date")).toBeTruthy();
 });
 
+test("a card shows what the event is and opens its hall", async () => {
+  const event = makeEvent({ eventId: "ev_9", title: "Winter wedding" });
+  event.info = {
+    ...event.info,
+    description: "Evening reception",
+    eventType: "WEDDING",
+    eventDate: "2027-02-14",
+    expectedGuests: 90,
+  };
+  stubApi({ "GET /events": () => json({ items: [event], nextCursor: null }) });
+  renderList();
+
+  const card = await screen.findByRole("link", { name: /Winter wedding/ });
+  expect(card.getAttribute("href")).toBe("/events/ev_9");
+  expect(card.textContent).toContain("Evening reception");
+  expect(card.textContent).toMatch(/Wedding · .*14.* · 90 guests expected/);
+});
+
 test("shows an empty state", async () => {
   stubApi({ "GET /events": () => json({ items: [], nextCursor: null }) });
   renderList();
-  expect(await screen.findByText("No events yet.")).toBeTruthy();
+  expect(await screen.findByText("No events yet")).toBeTruthy();
 });
 
 test("shows an error with its request ID, and recovers on retry", async () => {

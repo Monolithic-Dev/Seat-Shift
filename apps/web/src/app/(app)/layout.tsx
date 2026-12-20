@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { OwnerProvider } from "@/lib/query/owner";
 import { AppHeader } from "@/shared/ui/app-header";
 
-export default function EventsLayout({ children }: LayoutProps<"/events">) {
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <AppHeader />

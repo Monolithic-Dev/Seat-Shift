@@ -10,7 +10,7 @@ import { Logo } from "./logo";
 export function AppHeader() {
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3">
+      <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3">
         <Logo />
         <nav aria-label="Main" className="flex flex-1 gap-1 text-sm font-medium">
           <Link
@@ -18,12 +18,6 @@ export function AppHeader() {
             className="inline-flex min-h-11 items-center rounded-full px-3 hover:bg-ink/8"
           >
             Dashboard
-          </Link>
-          <Link
-            href="/events"
-            className="inline-flex min-h-11 items-center rounded-full px-3 hover:bg-ink/8"
-          >
-            Events
           </Link>
         </nav>
         <div className="flex items-center gap-2">
