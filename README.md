@@ -4,7 +4,7 @@
 
 SeatShift is an event seating-repair system for planners and venue operators. Given an immutable seating snapshot and typed constraints, it searches for bounded repair options, independently verifies every assignment, and explains movement, preference cost, and evidence.
 
-The repository is being built as a modular monolith: a typed Python optimization core, a protected API, and a React/Vite workspace. The current `main` branch contains the Role A solver and evaluation core. The API, frontend, persistence, and AWS deployment layers are planned but not yet implemented in this checkout.
+The repository is a modular monolith: a typed Python optimization core, a FastAPI/Mangum service, DynamoDB/S3 adapters, and a Next.js workspace. The current branch includes the core API and frontend implementation. Live AWS deployment, end-to-end cloud evidence, and final release certification remain pending.
 
 ## Current status
 
@@ -17,10 +17,11 @@ The repository is being built as a modular monolith: a typed Python optimization
 | Conflict and repair evidence helpers | Initial implementation |
 | Synthetic oracle and B0–B3 evaluation harness | Implemented; evidence committed |
 | Optional natural-language drafting | Explicitly disabled by default |
-| HTTP API, authentication, DynamoDB, S3, AWS deployment | Not implemented yet |
-| React/Vite frontend and browser journey | Not implemented yet |
+| HTTP API, authentication, DynamoDB, S3 adapters | Implemented and locally tested |
+| React/Next.js frontend and event workspace | Implemented; full browser/cloud validation pending |
+| Live AWS deployment and protected cloud smoke | Pending credentials, SAM CLI, and budget approval |
 
-Passing solver tests is not presented as proof of an end-to-end product, cloud deployment, scale target, or competition readiness.
+Passing local tests is not presented as proof of a live cloud deployment, scale target, or competition readiness.
 
 ## Product principles
 
@@ -51,7 +52,7 @@ Application use cases ── solve / verify / commit / export
                 └── Private S3 deterministic exports
 ```
 
-The planned cloud boundary uses API Gateway, a protected Lambda container, Cognito PKCE, DynamoDB, private S3, ECR, SAM/CloudFormation, CloudWatch, and static hosting. Browser code must never receive AWS credentials or write directly to DynamoDB/S3.
+The target cloud boundary uses API Gateway, a protected Lambda container, Cognito, DynamoDB, private S3, ECR, SAM/CloudFormation, CloudWatch, and static hosting. Browser code must never receive AWS credentials or write directly to DynamoDB/S3.
 
 ### System context
 
@@ -249,7 +250,7 @@ advertised limit.
 
 ```text
 .
-├── apps/web/                         # Planned React/Vite client
+├── apps/web/                         # Next.js product workspace
 ├── services/api/
 │   ├── src/seatshift/domain/         # Immutable domain types and limits
 │   ├── src/seatshift/solver/         # CP-SAT and bounded frontier
@@ -260,12 +261,12 @@ advertised limit.
 │   └── uv.lock
 ├── eval/                             # Fixtures, oracle, baselines, evidence
 ├── docs/                             # Product, architecture, contracts, UX
-├── .github/workflows/ci.yml          # Locked install, Ruff, pytest
+├── .github/workflows/ci.yml          # Backend and frontend quality gates
 ├── .env.example                      # Non-secret configuration placeholders
 └── LICENSE
 ```
 
-See [`docs/general`](docs/general/README.md) for canonical planning material and [`docs/SeatShift_TEAM_EXECUTION_MASTER.md`](docs/SeatShift_TEAM_EXECUTION_MASTER.md) for the execution ownership map.
+See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the current delivery stage, [`docs/general`](docs/general/README.md) for canonical planning material, and [`docs/SeatShift_TEAM_EXECUTION_MASTER.md`](docs/SeatShift_TEAM_EXECUTION_MASTER.md) for the execution ownership map.
 
 ## Local development
 
