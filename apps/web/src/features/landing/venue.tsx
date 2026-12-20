@@ -1,21 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Theme } from "@/features/theme/theme";
+import { SceneBoundary, supportsWebGl } from "@/shared/webgl";
 
 import { FloorPlan } from "./floor-plan";
 import type { SeatingDemo } from "./use-seating-demo";
 
 const VenueScene = dynamic(() => import("./venue-scene"), { ssr: false });
-
-let webGlSupport: boolean | undefined;
-
-function supportsWebGl(): boolean {
-  webGlSupport ??= Boolean(document.createElement("canvas").getContext("webgl2"));
-  return webGlSupport;
-}
 
 type VenueProps = {
   demo: SeatingDemo;
@@ -69,20 +63,4 @@ export function Venue({ demo, theme, reducedMotion }: VenueProps) {
       )}
     </div>
   );
-}
-
-/** A graphics failure must not take the page down with it. */
-class SceneBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
 }
