@@ -22,10 +22,12 @@ from seatshift.domain.wishes import WISH_WEIGHT
 
 Objective = Literal["MOVES", "PENALTY_THEN_MOVES"]
 RunStatus = Literal["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "MODEL_INVALID"]
+# A sum over no variables is a plain 0. OR-Tools' LinearExprT also allows numpy numbers.
+_Expr = cp_model.LinearExpr | int
 
 # With two runs or more, the first may use this share of the time left.
 _FIRST_SHARE = 0.5
-_STATUS: dict[int, RunStatus] = {
+_STATUS: dict[cp_model.CpSolverStatus, RunStatus] = {
     cp_model.OPTIMAL: "OPTIMAL",
     cp_model.FEASIBLE: "FEASIBLE",
     cp_model.INFEASIBLE: "INFEASIBLE",
@@ -127,7 +129,7 @@ class _RepairModel:
             self._model.add(sum(at_table[table.table_id]) <= table.capacity)
         return True
 
-    def _count_moves(self) -> tuple[cp_model.LinearExprT, int]:
+    def _count_moves(self) -> tuple[_Expr, int]:
         guest_ids = [g.guest_id for g in self._guests if g.guest_id in self._had_seat]
         stays = [
             self._pick[guest_id][self._group_of[self._old[guest_id]]]
@@ -138,17 +140,15 @@ class _RepairModel:
         ]
         return len(guest_ids) - sum(stays), len(guest_ids)
 
-    def _add_rules(
-        self, snapshot: EventSnapshot, scores_wishes: bool
-    ) -> tuple[cp_model.LinearExprT, int]:
-        costs: list[cp_model.LinearExprT] = []
+    def _add_rules(self, snapshot: EventSnapshot, scores_wishes: bool) -> tuple[_Expr, int]:
+        costs: list[_Expr] = []
         highest = 0
         tables = [table.table_id for table in snapshot.tables]
         for rule in snapshot.rules:
             if isinstance(rule, LockRule):
                 continue
             is_same = rule.type in (CanonicalRuleType.HARD_SAME, CanonicalRuleType.PREFER_SAME)
-            broken: cp_model.LinearExprT = 0
+            broken: _Expr = 0
             if isinstance(rule, SoftPairRule):
                 broken = self._model.new_bool_var(f"broken/{rule.rule_id}")
                 costs.append(broken * rule.weight)
@@ -170,7 +170,7 @@ class _RepairModel:
             ]
         return sum(costs), highest
 
-    def _at(self, guest_id: str, table_id: str) -> cp_model.LinearExprT:
+    def _at(self, guest_id: str, table_id: str) -> _Expr:
         picks = self._pick.get(guest_id, {})
         return sum(pick for group, pick in picks.items() if group.table_id == table_id)
 
