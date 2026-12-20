@@ -89,6 +89,21 @@ def test_six_seat_sample_gives_both_trade_offs() -> None:
     assert [o.candidate_id for o in output.options] == ["opt_1", "opt_2"]
 
 
+def test_frontier_uses_documented_bounded_move_budgets() -> None:
+    baseline = parse_snapshot(json.loads(FIXTURE_PATH.read_text(encoding="utf-8")))
+    post_change = apply_changes(baseline, [ArrivalChange(CanonicalGuest("G6", "Guest 6", True))])
+    old = {item.guest_id: item.seat_id for item in baseline.assignments}
+
+    runs = find_repairs(post_change, old, deadline_seconds=8.0)
+
+    assert len(runs) == 4
+    assert [run.budget for run in runs[1:]] == [
+        runs[0].moved_count + 1,
+        runs[0].moved_count + 3,
+        runs[0].moved_count + 7,
+    ]
+
+
 CLOSE_TABLE: list[CanonicalChange] = [BlockSeatChange(f"t03s{i}") for i in range(8)]
 CANCELLED: list[CanonicalChange] = [CancelChange(f"g{i:03}") for i in range(6)]
 NEEDS_ACCESS: list[CanonicalChange] = [SetAccessibleChange("g050", True)]
@@ -147,6 +162,7 @@ def test_wishes_are_traded_against_moves() -> None:
 
     # Guests 0 and 1 prefer to share a table, which costs 5. An unmet wish costs 3.
     assert (runs[0].moved_count, runs[0].penalty) == (0, 3)
-    assert (runs[1].moved_count, runs[1].penalty) == (2, 0)
-    assert runs[1].assignments is not None
-    assert runs[1].assignments["g000"] == "t01s0"
+    assert any((run.moved_count, run.penalty) == (2, 0) for run in runs)
+    happiest = next(run for run in runs if (run.moved_count, run.penalty) == (2, 0))
+    assert happiest.assignments is not None
+    assert happiest.assignments["g000"] == "t01s0"

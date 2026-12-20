@@ -21,7 +21,7 @@
 2. Confirm `<= $12` AWS billing budget alert, then run `docker build` + `sam deploy` (`infra/sam/README.md`).
 3. Execute live `eval/cloud_latency.py --api-url <ApiUrl>` and live DynamoDB/S3/CloudWatch smoke checks (`INT01`–`INT04`).
 4. Optional **Task 25 (P1):** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — deferred until P0 live demo passes.
-5. Role A alignment follow-up (`docs/progress/INTEGRATION.md`): `LOCK`, `table.capacity`, weighted `P`, 4-call CP-SAT frontier, and `solver/cp_sat.py:120` mypy fix.
+5. Role A alignment is implemented in the production `solver/repair.py` path: `LOCK`, `table.capacity`, weighted `P`, and the bounded four-call CP-SAT frontier (`m`, `m+1`, `m+3`, `m+7`) are covered by unit/integration tests. The legacy `solver/cp_sat.py` and `solver/frontier.py` modules remain evaluation-only and are not used by `SolverBridge`.
 6. Role C frontend implementation is present under `apps/web/`; GitHub CI now passes lint, typecheck, tests, and production build. Browser smoke coverage is implemented for 390px, 768px, and 1440px Chromium viewports; authenticated journeys still require real Clerk/Cognito credentials. Cloud integration evidence remains before calling the product release-ready.
 
 ## Current repository audit
