@@ -1,0 +1,3101 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SeatShift planning API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Create Event",
+        "operationId": "createEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "List Events",
+        "operationId": "listEvents",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Get Event",
+        "operationId": "getEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Delete Event",
+        "operationId": "deleteEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResultDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/draft": {
+      "put": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Update Draft",
+        "operationId": "updateDraft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDraftDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/publish": {
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Publish Baseline",
+        "operationId": "publish",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetailDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/solve": {
+      "post": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Solve Event",
+        "operationId": "solve",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolveRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolveResultDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Solve still running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolveResultDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/solves/{solve_id}": {
+      "get": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Get Solve",
+        "operationId": "getSolve",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "solve_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Solve Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolveResultDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/commit": {
+      "post": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Commit Event",
+        "operationId": "commit",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitResultDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/revisions": {
+      "get": {
+        "tags": [
+          "revisions"
+        ],
+        "summary": "List Revisions",
+        "operationId": "listRevisions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionPageDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/revisions/{revision_number}": {
+      "get": {
+        "tags": [
+          "revisions"
+        ],
+        "summary": "Get Revision",
+        "operationId": "getRevision",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "revision_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDetailDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{event_id}/revisions/{revision_number}/export": {
+      "post": {
+        "tags": [
+          "revisions"
+        ],
+        "summary": "Export Revision",
+        "operationId": "exportRevision",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "revision_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Number"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "json"
+              ],
+              "type": "string",
+              "default": "csv",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResultDTO"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server or dependency failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Access": {
+        "type": "string",
+        "enum": [
+          "PUBLIC",
+          "STAFF_ONLY",
+          "RESTRICTED"
+        ],
+        "title": "Access"
+      },
+      "AssignmentDTO": {
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guestId",
+          "seatId"
+        ],
+        "title": "AssignmentDTO"
+      },
+      "ChangeAddRuleDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "ADD_RULE",
+            "title": "Type"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockDTO"
+              },
+              {
+                "$ref": "#/components/schemas/HardPairDTO"
+              },
+              {
+                "$ref": "#/components/schemas/SoftPairDTO"
+              }
+            ],
+            "title": "Rule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "rule"
+        ],
+        "title": "ChangeAddRuleDTO"
+      },
+      "ChangeArrivalDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "ARRIVAL",
+            "title": "Type"
+          },
+          "guest": {
+            "$ref": "#/components/schemas/GuestDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "guest"
+        ],
+        "title": "ChangeArrivalDTO"
+      },
+      "ChangeBlockSeatDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "BLOCK_SEAT",
+            "title": "Type"
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "seatId"
+        ],
+        "title": "ChangeBlockSeatDTO"
+      },
+      "ChangeCancelDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "CANCEL",
+            "title": "Type"
+          },
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "guestId"
+        ],
+        "title": "ChangeCancelDTO"
+      },
+      "ChangeRemoveRuleDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "REMOVE_RULE",
+            "title": "Type"
+          },
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ruleid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "ruleId"
+        ],
+        "title": "ChangeRemoveRuleDTO"
+      },
+      "ChangeSetAccessibleDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "SET_ACCESSIBLE",
+            "title": "Type"
+          },
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "needsAccessible": {
+            "type": "boolean",
+            "title": "Needsaccessible"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "guestId",
+          "needsAccessible"
+        ],
+        "title": "ChangeSetAccessibleDTO"
+      },
+      "ChangeSetSeatAccessibleDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "SET_SEAT_ACCESSIBLE",
+            "title": "Type"
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          },
+          "accessible": {
+            "type": "boolean",
+            "title": "Accessible"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "seatId",
+          "accessible"
+        ],
+        "title": "ChangeSetSeatAccessibleDTO"
+      },
+      "ChangeUnblockSeatDTO": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "UNBLOCK_SEAT",
+            "title": "Type"
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "seatId"
+        ],
+        "title": "ChangeUnblockSeatDTO"
+      },
+      "CommitRequestDTO": {
+        "properties": {
+          "solveId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Solveid"
+          },
+          "candidateId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Candidateid"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Expectedrevision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "solveId",
+          "candidateId",
+          "expectedRevision"
+        ],
+        "title": "CommitRequestDTO"
+      },
+      "CommitResultDTO": {
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Eventid"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/RevisionSummaryDTO"
+          },
+          "candidateId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Candidateid"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "eventId",
+          "revision",
+          "candidateId",
+          "replayed"
+        ],
+        "title": "CommitResultDTO"
+      },
+      "ConflictDTO": {
+        "properties": {
+          "proof": {
+            "type": "string",
+            "enum": [
+              "DIRECT",
+              "SOLVER_SUFFICIENT",
+              "UNCONFIRMED"
+            ],
+            "title": "Proof"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 0,
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proof",
+          "issues"
+        ],
+        "title": "ConflictDTO"
+      },
+      "CreateEventDTO": {
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDTO"
+          },
+          "info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventInfoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VenueLayoutDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot"
+        ],
+        "title": "CreateEventDTO"
+      },
+      "DeleteResultDTO": {
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Eventid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DELETING",
+              "DELETED"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "eventId",
+          "status"
+        ],
+        "title": "DeleteResultDTO"
+      },
+      "DiscoveredPairDTO": {
+        "properties": {
+          "movedCount": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Movedcount"
+          },
+          "penalty": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Penalty"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "movedCount",
+          "penalty"
+        ],
+        "title": "DiscoveredPairDTO"
+      },
+      "EnvironmentDTO": {
+        "properties": {
+          "temperature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Temperature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draught": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "noise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Noise"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stageView": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crowd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EnvironmentDTO"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_INPUT",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "STALE_REVISION",
+          "IDEMPOTENCY_MISMATCH",
+          "REQUEST_IN_PROGRESS",
+          "RATE_LIMITED",
+          "VERIFY_FAILED",
+          "EXPORT_UNAVAILABLE",
+          "FEATURE_DISABLED",
+          "DEPENDENCY_UNAVAILABLE",
+          "RESULT_EXPIRED",
+          "PAYLOAD_TOO_LARGE",
+          "INTERNAL_ERROR"
+        ],
+        "title": "ErrorCode",
+        "description": "Canonical error codes from docs/general/contracts/openapi.yaml."
+      },
+      "ErrorEnvelope": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message"
+          },
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Requestid"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "requestId",
+          "issues"
+        ],
+        "title": "ErrorEnvelope",
+        "description": "Canonical Error response schema."
+      },
+      "EventDetailDTO": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/EventSummaryDTO"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDTO"
+          },
+          "snapshotHash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Snapshothash"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VenueLayoutDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event",
+          "snapshot",
+          "snapshotHash",
+          "layout"
+        ],
+        "title": "EventDetailDTO"
+      },
+      "EventInfoDTO": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description"
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/EventType"
+          },
+          "eventDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eventdate"
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{2}:\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starttime"
+          },
+          "endTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{2}:\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endtime"
+          },
+          "expectedGuests": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedguests"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "eventType",
+          "eventDate",
+          "startTime",
+          "endTime",
+          "expectedGuests",
+          "templateId"
+        ],
+        "title": "EventInfoDTO"
+      },
+      "EventPageDTO": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummaryDTO"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 0,
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "EventPageDTO"
+      },
+      "EventSummaryDTO": {
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Eventid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "DELETING"
+            ],
+            "title": "Status"
+          },
+          "headRevision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Headrevision"
+          },
+          "draftVersion": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Draftversion"
+          },
+          "updatedAt": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Updatedat"
+          },
+          "info": {
+            "$ref": "#/components/schemas/EventInfoDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "eventId",
+          "title",
+          "status",
+          "headRevision",
+          "draftVersion",
+          "updatedAt",
+          "info"
+        ],
+        "title": "EventSummaryDTO"
+      },
+      "EventType": {
+        "type": "string",
+        "enum": [
+          "WEDDING",
+          "CORPORATE",
+          "CONFERENCE",
+          "NETWORKING",
+          "OTHER"
+        ],
+        "title": "EventType"
+      },
+      "ExportResultDTO": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "json"
+            ],
+            "title": "Format"
+          },
+          "sha256": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "maxLength": 4096,
+            "title": "Downloadurl"
+          },
+          "expiresAt": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expiresat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "format",
+          "sha256",
+          "downloadUrl",
+          "expiresAt"
+        ],
+        "title": "ExportResultDTO"
+      },
+      "GuestDTO": {
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Alias"
+          },
+          "needsAccessible": {
+            "type": "boolean",
+            "title": "Needsaccessible"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guestId",
+          "alias",
+          "needsAccessible"
+        ],
+        "title": "GuestDTO"
+      },
+      "HallDTO": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "width": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 3.0,
+            "title": "Width"
+          },
+          "depth": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 3.0,
+            "title": "Depth"
+          },
+          "height": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 2.0,
+            "title": "Height"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "width",
+          "depth",
+          "height",
+          "environment"
+        ],
+        "title": "HallDTO"
+      },
+      "HardPairDTO": {
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ruleid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "HARD_SAME",
+              "HARD_DIFFERENT"
+            ],
+            "title": "Type"
+          },
+          "guestA": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guesta"
+          },
+          "guestB": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestb"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ruleId",
+          "type",
+          "guestA",
+          "guestB"
+        ],
+        "title": "HardPairDTO"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "description": "Canonical Health schema from docs/general/contracts/openapi.yaml."
+      },
+      "Issue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Message"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Refs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "refs"
+        ],
+        "title": "Issue",
+        "description": "Structured issue item inside Error envelope."
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ],
+        "title": "Level"
+      },
+      "LockDTO": {
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ruleid"
+          },
+          "type": {
+            "type": "string",
+            "const": "LOCK",
+            "title": "Type"
+          },
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ruleId",
+          "type",
+          "guestId",
+          "seatId"
+        ],
+        "title": "LockDTO"
+      },
+      "MoveDTO": {
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "fromSeat": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Fromseat"
+          },
+          "toSeat": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Toseat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guestId",
+          "fromSeat",
+          "toSeat"
+        ],
+        "title": "MoveDTO"
+      },
+      "Noise": {
+        "type": "string",
+        "enum": [
+          "QUIET",
+          "MODERATE",
+          "LOUD"
+        ],
+        "title": "Noise"
+      },
+      "OptionDTO": {
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Candidateid"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 0,
+            "title": "Assignments"
+          },
+          "movedCount": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Movedcount"
+          },
+          "penalty": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Penalty"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 0,
+            "title": "Moves"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ViolationDTO"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 0,
+            "title": "Violations"
+          },
+          "solverStatus": {
+            "type": "string",
+            "enum": [
+              "OPTIMAL",
+              "FEASIBLE"
+            ],
+            "title": "Solverstatus"
+          },
+          "verified": {
+            "type": "boolean",
+            "const": true,
+            "title": "Verified"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidateId",
+          "assignments",
+          "movedCount",
+          "penalty",
+          "moves",
+          "violations",
+          "solverStatus",
+          "verified"
+        ],
+        "title": "OptionDTO"
+      },
+      "PlacementDTO": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Y"
+          },
+          "z": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Z"
+          },
+          "rotationY": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotationy"
+          },
+          "width": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.01,
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 0.01,
+            "title": "Height"
+          },
+          "depth": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.01,
+            "title": "Depth"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "z",
+          "rotationY",
+          "width",
+          "height",
+          "depth"
+        ],
+        "title": "PlacementDTO"
+      },
+      "PublishDTO": {
+        "properties": {
+          "expectedDraftVersion": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Expecteddraftversion"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectedDraftVersion"
+        ],
+        "title": "PublishDTO"
+      },
+      "RevisionDetailDTO": {
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/RevisionSummaryDTO"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDTO"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VenueLayoutDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "snapshot",
+          "layout"
+        ],
+        "title": "RevisionDetailDTO"
+      },
+      "RevisionPageDTO": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionSummaryDTO"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 0,
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "RevisionPageDTO"
+      },
+      "RevisionSummaryDTO": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "parentRevision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Parentrevision"
+          },
+          "createdAt": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Createdat"
+          },
+          "snapshotHash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Snapshothash"
+          },
+          "movedCount": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Movedcount"
+          },
+          "penalty": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Penalty"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "parentRevision",
+          "createdAt",
+          "snapshotHash",
+          "movedCount",
+          "penalty"
+        ],
+        "title": "RevisionSummaryDTO"
+      },
+      "SeatDTO": {
+        "properties": {
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          },
+          "tableId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Tableid"
+          },
+          "accessible": {
+            "type": "boolean",
+            "title": "Accessible"
+          },
+          "usable": {
+            "type": "boolean",
+            "title": "Usable"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seatId",
+          "tableId",
+          "accessible",
+          "usable"
+        ],
+        "title": "SeatDTO"
+      },
+      "SeatLayoutDTO": {
+        "properties": {
+          "seatId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Seatid"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "X"
+          },
+          "z": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Z"
+          },
+          "rotationY": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotationy"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seatId",
+          "x",
+          "z",
+          "rotationY",
+          "environment"
+        ],
+        "title": "SeatLayoutDTO"
+      },
+      "ServiceDTO": {
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Serviceid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ServiceType"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/PlacementDTO"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "accessible": {
+            "type": "boolean",
+            "title": "Accessible"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "serviceId",
+          "type",
+          "label",
+          "placement",
+          "capacity",
+          "open",
+          "accessible",
+          "access"
+        ],
+        "title": "ServiceDTO"
+      },
+      "ServiceType": {
+        "type": "string",
+        "enum": [
+          "BUFFET",
+          "BEVERAGE",
+          "CATERING",
+          "PHOTO_BOOTH",
+          "GIFT_COUNTER",
+          "MEDICAL",
+          "RESTROOM",
+          "REGISTRATION",
+          "INFORMATION"
+        ],
+        "title": "ServiceType"
+      },
+      "SnapshotDTO": {
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schemaversion"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "guests": {
+            "items": {
+              "$ref": "#/components/schemas/GuestDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 0,
+            "title": "Guests"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableDTO"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 0,
+            "title": "Tables"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 0,
+            "title": "Seats"
+          },
+          "rules": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LockDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/HardPairDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/SoftPairDTO"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 0,
+            "title": "Rules"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 0,
+            "title": "Assignments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "title",
+          "guests",
+          "tables",
+          "seats",
+          "rules",
+          "assignments"
+        ],
+        "title": "SnapshotDTO"
+      },
+      "SoftPairDTO": {
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ruleid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PREFER_SAME",
+              "PREFER_DIFFERENT"
+            ],
+            "title": "Type"
+          },
+          "guestA": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guesta"
+          },
+          "guestB": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestb"
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ruleId",
+          "type",
+          "guestA",
+          "guestB",
+          "weight"
+        ],
+        "title": "SoftPairDTO"
+      },
+      "SolveRequestDTO": {
+        "properties": {
+          "baseRevision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Baserevision"
+          },
+          "changes": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChangeArrivalDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeCancelDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeBlockSeatDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeUnblockSeatDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeSetAccessibleDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeSetSeatAccessibleDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeAddRuleDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeRemoveRuleDTO"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 0,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "baseRevision",
+          "changes"
+        ],
+        "title": "SolveRequestDTO"
+      },
+      "SolveResultDTO": {
+        "properties": {
+          "solveId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Solveid"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Baserevision"
+          },
+          "inputHash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Inputhash"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "VERIFIED_OPTIONS",
+              "PARTIAL",
+              "INFEASIBLE",
+              "UNKNOWN",
+              "FAILED"
+            ],
+            "title": "Status"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionDTO"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 0,
+            "title": "Options"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SolverRunDTO"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 0,
+            "title": "Runs"
+          },
+          "conflict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postChangeFacts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "maximum": 30000.0,
+            "minimum": 0.0,
+            "title": "Elapsedms"
+          },
+          "expiresAt": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expiresat"
+          },
+          "solverVersion": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Solverversion"
+          },
+          "discoveredPairs": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredPairDTO"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 0,
+            "title": "Discoveredpairs"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "solveId",
+          "baseRevision",
+          "inputHash",
+          "status",
+          "options",
+          "runs",
+          "conflict",
+          "postChangeFacts",
+          "elapsedMs",
+          "expiresAt",
+          "solverVersion",
+          "discoveredPairs",
+          "message"
+        ],
+        "title": "SolveResultDTO"
+      },
+      "SolverRunDTO": {
+        "properties": {
+          "objective": {
+            "type": "string",
+            "enum": [
+              "MOVES",
+              "PENALTY_THEN_MOVES"
+            ],
+            "title": "Objective"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPTIMAL",
+              "FEASIBLE",
+              "INFEASIBLE",
+              "UNKNOWN",
+              "MODEL_INVALID",
+              "NOT_RUN"
+            ],
+            "title": "Status"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "maximum": 30000.0,
+            "minimum": 0.0,
+            "title": "Elapsedms"
+          },
+          "objectiveValue": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1010000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectivevalue"
+          },
+          "objectiveBound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectivebound"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective",
+          "budget",
+          "status",
+          "elapsedMs",
+          "objectiveValue",
+          "objectiveBound"
+        ],
+        "title": "SolverRunDTO"
+      },
+      "StageView": {
+        "type": "string",
+        "enum": [
+          "GOOD",
+          "MODERATE",
+          "POOR"
+        ],
+        "title": "StageView"
+      },
+      "StructureDTO": {
+        "properties": {
+          "structureId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Structureid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/StructureType"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/PlacementDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "structureId",
+          "type",
+          "label",
+          "placement"
+        ],
+        "title": "StructureDTO"
+      },
+      "StructureType": {
+        "type": "string",
+        "enum": [
+          "STAGE",
+          "DANCE_FLOOR",
+          "ENTRANCE",
+          "EMERGENCY_EXIT",
+          "DOOR",
+          "WINDOW",
+          "WALL",
+          "PILLAR",
+          "WALKWAY",
+          "STAIRS",
+          "RAMP",
+          "DECORATION"
+        ],
+        "title": "StructureType"
+      },
+      "TableCategory": {
+        "type": "string",
+        "enum": [
+          "STANDARD",
+          "VIP"
+        ],
+        "title": "TableCategory"
+      },
+      "TableDTO": {
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Tableid"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "capacity": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Capacity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tableId",
+          "label",
+          "capacity"
+        ],
+        "title": "TableDTO"
+      },
+      "TableLayoutDTO": {
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Tableid"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/TableShape"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TableCategory"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/PlacementDTO"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tableId",
+          "shape",
+          "category",
+          "placement",
+          "environment"
+        ],
+        "title": "TableLayoutDTO"
+      },
+      "TableShape": {
+        "type": "string",
+        "enum": [
+          "ROUND",
+          "RECTANGLE",
+          "ROW"
+        ],
+        "title": "TableShape"
+      },
+      "Temperature": {
+        "type": "string",
+        "enum": [
+          "WARM",
+          "NEUTRAL",
+          "COLD"
+        ],
+        "title": "Temperature"
+      },
+      "UpdateDraftDTO": {
+        "properties": {
+          "expectedDraftVersion": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Expecteddraftversion"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDTO"
+          },
+          "info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventInfoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VenueLayoutDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectedDraftVersion",
+          "snapshot"
+        ],
+        "title": "UpdateDraftDTO",
+        "description": "Omitted info or layout keep their saved values."
+      },
+      "VenueLayoutDTO": {
+        "properties": {
+          "layoutVersion": {
+            "type": "integer",
+            "const": 1,
+            "title": "Layoutversion"
+          },
+          "hall": {
+            "$ref": "#/components/schemas/HallDTO"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableLayoutDTO"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Tables"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatLayoutDTO"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Seats"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/StructureDTO"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Structures"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceDTO"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Services"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneDTO"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Zones"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "layoutVersion",
+          "hall",
+          "tables",
+          "seats",
+          "structures",
+          "services",
+          "zones"
+        ],
+        "title": "VenueLayoutDTO"
+      },
+      "ViolationDTO": {
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ruleid"
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ruleId",
+          "weight"
+        ],
+        "title": "ViolationDTO"
+      },
+      "ZoneDTO": {
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Zoneid"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/PlacementDTO"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentDTO"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zoneId",
+          "label",
+          "placement",
+          "access",
+          "environment"
+        ],
+        "title": "ZoneDTO"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "description": "Cognito access token.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
