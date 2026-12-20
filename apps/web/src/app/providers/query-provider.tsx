@@ -35,3 +35,20 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     </QueryClientProvider>
   );
 }
+
+/** Query cache for the public guest experience before Clerk is configured. */
+export function GuestQueryProvider({ children }: { children: ReactNode }) {
+  const [client] = useState(createQueryClient);
+
+  useEffect(() => {
+    setAccessTokenSource(() => null);
+    return () => setAccessTokenSource(() => null);
+  }, []);
+
+  return (
+    <QueryClientProvider client={client}>
+      {children}
+      <ReactQueryDevtools />
+    </QueryClientProvider>
+  );
+}

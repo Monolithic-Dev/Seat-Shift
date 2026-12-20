@@ -1,7 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 
-import { QueryProvider } from "./query-provider";
+import { GuestQueryProvider, QueryProvider } from "./query-provider";
 
 /** CSS variables, so Clerk's components follow the page's theme. */
 const clerkAppearance = {
@@ -23,6 +23,10 @@ const clerkAppearance = {
 
 /** Every app-wide provider. QueryProvider reads the user from Clerk. */
 export function Providers({ children }: { children: ReactNode }) {
+  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    return <GuestQueryProvider>{children}</GuestQueryProvider>;
+  }
+
   return (
     <ClerkProvider
       appearance={clerkAppearance}

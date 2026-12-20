@@ -10,7 +10,12 @@ test.describe("public landing page", () => {
     await expect(
       page.getByRole("link", { name: "Try a room without an account" }),
     ).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
+    const pageNavigation = page.getByRole("navigation", { name: "On this page" });
+    if ((page.viewportSize()?.width ?? 0) >= 768) {
+      await expect(pageNavigation).toBeVisible();
+    } else {
+      await expect(pageNavigation).toBeHidden();
+    }
     await expect(page.getByText("The rooms and guests on this page are examples.")).toBeVisible();
   });
 
