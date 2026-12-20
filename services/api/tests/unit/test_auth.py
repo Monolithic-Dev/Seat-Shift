@@ -9,11 +9,13 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from seatshift.api.auth import CognitoJwtVerifier
+from seatshift.api.auth import ClerkJwtVerifier, CognitoJwtVerifier
 from seatshift.api.errors import ErrorCode, SeatShiftError
 
 _ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_TESTPOOL"
 _CLIENT_ID = "test-client-id-123"
+_CLERK_ISSUER = "https://seatshift-dev.clerk.accounts.dev"
+_CLERK_AUDIENCE = "seatshift-api"
 
 
 def _make_keypair() -> tuple[rsa.RSAPrivateKey, rsa.RSAPublicKey]:
@@ -114,4 +116,42 @@ def test_tampered_signature_fails_closed() -> None:
 
     with pytest.raises(SeatShiftError) as exc:
         verifier.verify(_sign_token(priv_a))
+    assert exc.value.code == ErrorCode.UNAUTHENTICATED
+
+
+def test_clerk_token_returns_owner_principal() -> None:
+    priv, pub = _make_keypair()
+    verifier = ClerkJwtVerifier(
+        issuer=_CLERK_ISSUER,
+        audience=_CLERK_AUDIENCE,
+        key_resolver=lambda _kid: pub,
+    )
+    now = int(time.time())
+    token = jwt.encode(
+        {"sub": "clerk-user", "iss": _CLERK_ISSUER, "aud": _CLERK_AUDIENCE, "exp": now + 300},
+        priv,
+        algorithm="RS256",
+        headers={"kid": "kid-1"},
+    )
+
+    assert verifier.verify(token).owner_id == "OWNER#clerk-user"
+
+
+def test_clerk_wrong_audience_fails_closed() -> None:
+    priv, pub = _make_keypair()
+    verifier = ClerkJwtVerifier(
+        issuer=_CLERK_ISSUER,
+        audience=_CLERK_AUDIENCE,
+        key_resolver=lambda _kid: pub,
+    )
+    now = int(time.time())
+    token = jwt.encode(
+        {"sub": "clerk-user", "iss": _CLERK_ISSUER, "aud": "other-api", "exp": now + 300},
+        priv,
+        algorithm="RS256",
+        headers={"kid": "kid-1"},
+    )
+
+    with pytest.raises(SeatShiftError) as exc:
+        verifier.verify(token)
     assert exc.value.code == ErrorCode.UNAUTHENTICATED

@@ -6,11 +6,12 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { createQueryClient } from "@/lib/query/query-client";
+import { setAccessTokenSource } from "@/lib/api/client/request";
 
 /** One cache for the app, emptied when the signed-in user changes. */
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(createQueryClient);
-  const { userId } = useAuth();
+  const { userId, getToken } = useAuth();
   const lastUserId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -21,6 +22,11 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     }
     lastUserId.current = userId;
   }, [client, userId]);
+
+  useEffect(() => {
+    setAccessTokenSource(() => getToken());
+    return () => setAccessTokenSource(() => null);
+  }, [getToken]);
 
   return (
     <QueryClientProvider client={client}>
