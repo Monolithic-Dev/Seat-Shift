@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Literal
 
 from seatshift.domain.rules import (
@@ -22,6 +23,20 @@ from seatshift.domain.rules import (
 )
 
 
+class Wish(StrEnum):
+    """What a guest would like about their seat. Plans may leave a wish unmet."""
+
+    WARM = "WARM"
+    COOL = "COOL"
+    QUIET = "QUIET"
+    NO_DRAUGHT = "NO_DRAUGHT"
+    LESS_CROWDED = "LESS_CROWDED"
+    GOOD_VIEW = "GOOD_VIEW"
+    NEAR_FOOD = "NEAR_FOOD"
+    NEAR_DRINKS = "NEAR_DRINKS"
+    NEAR_RESTROOM = "NEAR_RESTROOM"
+
+
 @dataclass(frozen=True, slots=True)
 class CanonicalGuest:
     """Canonical Guest matching OpenAPI schema."""
@@ -29,19 +44,26 @@ class CanonicalGuest:
     guest_id: str
     alias: str
     needs_accessible: bool
+    wishes: tuple[Wish, ...] = ()
 
     def __post_init__(self) -> None:
         validate_id(self.guest_id, field_name="guestId")
         validate_nfc_text(self.alias, field_name="alias", min_len=1, max_len=80)
         if not isinstance(self.needs_accessible, bool):
             raise ValueError("needsAccessible must be a boolean.")
+        wishes = tuple(sorted({Wish(wish) for wish in self.wishes}))
+        object.__setattr__(self, "wishes", wishes)
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        result: dict[str, object] = {
             "guestId": self.guest_id,
             "alias": self.alias,
             "needsAccessible": self.needs_accessible,
         }
+        # Left out when empty, so plans saved before wishes keep their hash.
+        if self.wishes:
+            result["wishes"] = [wish.value for wish in self.wishes]
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,6 +241,7 @@ def parse_snapshot(raw: dict[str, Any]) -> EventSnapshot:
                 guest_id=g["guestId"],
                 alias=g["alias"],
                 needs_accessible=g["needsAccessible"],
+                wishes=tuple(g.get("wishes", ())),
             )
             for g in raw["guests"]
         ),

@@ -1,20 +1,24 @@
-"""Fail-closed adapter bridge between canonical Stage 09 models and Role A's solver."""
+"""Connects the solver to the application, and checks every plan it returns."""
 
 from __future__ import annotations
 
 import hashlib
 from collections import Counter
+from collections.abc import Mapping
+from dataclasses import replace
 from typing import Literal
 
 from seatshift.api.errors import ErrorCode, SeatShiftError
-from seatshift.domain.canonical import EventSnapshot, canonical_json
+from seatshift.domain.canonical import EventSnapshot, Wish, canonical_json
+from seatshift.domain.layout import VenueLayout
 from seatshift.domain.rules import (
     CanonicalRuleType,
     HardPairRule,
     LockRule,
     SoftPairRule,
 )
-from seatshift.ports.solver import SolverBridgeOutput, VerifiedCandidate
+from seatshift.domain.wishes import WISH_WEIGHT, wishes_met_by_seat
+from seatshift.ports.solver import SolverBridgeOutput, SolverRun, VerifiedCandidate
 
 
 def verify_candidate(
@@ -22,6 +26,7 @@ def verify_candidate(
     baseline: EventSnapshot,
     post_change: EventSnapshot,
     assignments: dict[str, str],
+    wishes_met: Mapping[str, frozenset[Wish]] | None = None,
     candidate_id: str = "cand_1",
     solver_status: Literal["OPTIMAL", "FEASIBLE"] = "OPTIMAL",
 ) -> VerifiedCandidate:
@@ -70,7 +75,6 @@ def verify_candidate(
                 f"Table {table_id} exceeds capacity.",
             )
 
-    violations: list[tuple[str, int]] = []
     for rule in sorted(post_change.rules, key=lambda r: r.rule_id):
         if isinstance(rule, LockRule):
             if assignments.get(rule.guest_id) != rule.seat_id:
@@ -90,14 +94,9 @@ def verify_candidate(
                 raise SeatShiftError(
                     ErrorCode.VERIFY_FAILED, 500, f"Hard rule {rule.rule_id} violated."
                 )
-        elif isinstance(rule, SoftPairRule):
-            table_a = seats[assignments[rule.guest_a]].table_id
-            table_b = seats[assignments[rule.guest_b]].table_id
-            broken = (rule.type == CanonicalRuleType.PREFER_SAME and table_a != table_b) or (
-                rule.type == CanonicalRuleType.PREFER_DIFFERENT and table_a == table_b
-            )
-            if broken:
-                violations.append((rule.rule_id, rule.weight))
+
+    violations = broken_preferences(post_change, assignments)
+    unmet_wishes = find_unmet_wishes(post_change, assignments, wishes_met)
 
     # M counts only surviving baseline guests whose assigned seat changed (new arrivals excluded).
     moves: list[tuple[str, str, str]] = []
@@ -107,106 +106,123 @@ def verify_candidate(
         if old_seat is not None and old_seat != new_seat:
             moves.append((guest_id, old_seat, new_seat))
 
-    penalty = sum(weight for _, weight in violations)
     digest = hashlib.sha256(canonical_json(assignments).encode("utf-8")).hexdigest()
     return VerifiedCandidate(
         candidate_id=candidate_id,
         assignments=dict(sorted(assignments.items())),
         moved_count=len(moves),
-        penalty=penalty,
+        penalty=total_penalty(violations, unmet_wishes),
         moves=tuple(moves),
-        violations=tuple(violations),
+        violations=violations,
         digest=digest,
         solver_status=solver_status,
+        unmet_wishes=unmet_wishes,
     )
 
 
-def _to_role_a_snapshot(baseline: EventSnapshot, post_change: EventSnapshot) -> object:
-    """Translate canonical Stage 09 snapshot into Role A's domain.models.Snapshot."""
-    from seatshift.domain.models import Guest, Rule, RuleType, Seat, Snapshot, Table
-
-    baseline_map = {a.guest_id: a.seat_id for a in baseline.assignments}
-    tables = tuple(Table(id=t.table_id, capacity=t.capacity) for t in post_change.tables)
-    seats = tuple(
-        Seat(id=s.seat_id, table_id=s.table_id, usable=s.usable, accessible=s.accessible)
-        for s in post_change.seats
-    )
-    guests = tuple(
-        Guest(
-            id=g.guest_id,
-            baseline_seat_id=baseline_map.get(g.guest_id),
-            needs_accessible=g.needs_accessible,
-        )
-        for g in post_change.guests
-    )
-    rules: list[Rule] = []
-    for rule in post_change.rules:
-        if isinstance(rule, LockRule):
+def broken_preferences(
+    snapshot: EventSnapshot, assignments: Mapping[str, str]
+) -> tuple[tuple[str, int], ...]:
+    """Soft rules the plan breaks, with their weights. Unseated guests break none."""
+    table_of = {seat.seat_id: seat.table_id for seat in snapshot.seats}
+    broken = []
+    for rule in sorted(snapshot.rules, key=lambda r: r.rule_id):
+        if not isinstance(rule, SoftPairRule):
             continue
-        if isinstance(rule, HardPairRule):
-            rtype = (
-                RuleType.SAME_TABLE
-                if rule.type == CanonicalRuleType.HARD_SAME
-                else RuleType.DIFFERENT_TABLE
-            )
-            rules.append(Rule(id=rule.rule_id, type=rtype, guest_ids=(rule.guest_a, rule.guest_b)))
-        elif isinstance(rule, SoftPairRule):
-            rtype = (
-                RuleType.SAME_TABLE
-                if rule.type == CanonicalRuleType.PREFER_SAME
-                else RuleType.DIFFERENT_TABLE
-            )
-            rules.append(
-                Rule(
-                    id=rule.rule_id,
-                    type=rtype,
-                    guest_ids=(rule.guest_a, rule.guest_b),
-                    hard=False,
-                )
-            )
-    return Snapshot(tables=tables, seats=seats, guests=guests, rules=tuple(rules))
+        if rule.guest_a not in assignments or rule.guest_b not in assignments:
+            continue
+        together = table_of[assignments[rule.guest_a]] == table_of[assignments[rule.guest_b]]
+        if together != (rule.type == CanonicalRuleType.PREFER_SAME):
+            broken.append((rule.rule_id, rule.weight))
+    return tuple(broken)
 
 
-class RoleASolverBridge:
-    """Calls Role A's solver.frontier and re-verifies every candidate fail-closed."""
+def find_unmet_wishes(
+    snapshot: EventSnapshot,
+    assignments: Mapping[str, str],
+    wishes_met: Mapping[str, frozenset[Wish]] | None,
+) -> tuple[tuple[str, Wish], ...]:
+    """Wishes that seated guests do not get. Without a hall there is nothing to judge by."""
+    if wishes_met is None:
+        return ()
+    return tuple(
+        (guest.guest_id, wish)
+        for guest in sorted(snapshot.guests, key=lambda g: g.guest_id)
+        if guest.guest_id in assignments
+        for wish in guest.wishes
+        if wish not in wishes_met.get(assignments[guest.guest_id], frozenset())
+    )
+
+
+def total_penalty(
+    violations: tuple[tuple[str, int], ...], unmet_wishes: tuple[tuple[str, Wish], ...]
+) -> int:
+    return sum(weight for _, weight in violations) + WISH_WEIGHT * len(unmet_wishes)
+
+
+class SolverBridge:
+    """Runs the solver and re-verifies every plan fail-closed."""
 
     def solve_frontier(
         self,
         *,
         baseline: EventSnapshot,
         post_change: EventSnapshot,
+        layout: VenueLayout | None = None,
         deadline_seconds: float = 16.0,
     ) -> SolverBridgeOutput:
-        from seatshift.domain.models import Snapshot, SolveStatus
-        from seatshift.solver.frontier import frontier
+        # Imported here so that the API starts without loading the native solver.
+        from seatshift.solver.repair import find_repairs
         from seatshift.solver.runtime import native_solver_version
 
-        role_a_snap = _to_role_a_snapshot(baseline, post_change)
-        assert isinstance(role_a_snap, Snapshot)
-        result = frontier(role_a_snap, deadline_seconds=deadline_seconds)
-        version = native_solver_version()
-
-        if result.status == SolveStatus.INFEASIBLE:
-            return SolverBridgeOutput(status="INFEASIBLE", options=(), solver_version=version)
-        if result.status in (SolveStatus.UNKNOWN, SolveStatus.MODEL_INVALID):
-            return SolverBridgeOutput(status="UNKNOWN", options=(), solver_version=version)
-
-        verified_options: list[VerifiedCandidate] = []
-        status_label: Literal["OPTIMAL", "FEASIBLE"] = (
-            "OPTIMAL" if result.status == SolveStatus.OPTIMAL else "FEASIBLE"
+        guest_ids = {guest.guest_id for guest in post_change.guests}
+        old_seats = {
+            item.guest_id: item.seat_id
+            for item in baseline.assignments
+            if item.guest_id in guest_ids
+        }
+        wishes_met = wishes_met_by_seat(post_change, layout) if layout else None
+        found = find_repairs(
+            post_change, old_seats, wishes_met=wishes_met, deadline_seconds=deadline_seconds
         )
-        for idx, cand in enumerate(result.options, start=1):
-            verified_options.append(
-                verify_candidate(
-                    baseline=baseline,
-                    post_change=post_change,
-                    assignments=cand.assignment.as_dict(),
-                    candidate_id=f"opt_{idx}",
-                    solver_status=status_label,
-                )
+        plans = [
+            verify_candidate(
+                baseline=baseline,
+                post_change=post_change,
+                assignments=run.assignments,
+                wishes_met=wishes_met,
+                solver_status="OPTIMAL" if run.status == "OPTIMAL" else "FEASIBLE",
             )
+            for run in found
+            if run.assignments is not None
+        ]
+        status: Literal["VERIFIED_OPTIONS", "INFEASIBLE", "UNKNOWN"] = "UNKNOWN"
+        if plans:
+            status = "VERIFIED_OPTIONS"
+        elif found[0].status == "INFEASIBLE":
+            status = "INFEASIBLE"
         return SolverBridgeOutput(
-            status="VERIFIED_OPTIONS",
-            options=tuple(verified_options),
-            solver_version=version,
+            status=status,
+            options=_best_trade_offs(plans),
+            solver_version=native_solver_version(),
+            runs=tuple(
+                SolverRun(
+                    objective=run.objective,
+                    budget=run.budget,
+                    status=run.status,
+                    elapsed_seconds=run.elapsed_seconds,
+                    objective_value=run.objective_value,
+                    objective_bound=run.objective_bound,
+                )
+                for run in found
+            ),
         )
+
+
+def _best_trade_offs(plans: list[VerifiedCandidate]) -> tuple[VerifiedCandidate, ...]:
+    """Keep plans that cost fewer moves or fewer unmet preferences than every other."""
+    kept: list[VerifiedCandidate] = []
+    for plan in sorted(plans, key=lambda p: (p.moved_count, p.penalty, p.digest)):
+        if not kept or plan.penalty < kept[-1].penalty:
+            kept.append(plan)
+    return tuple(replace(plan, candidate_id=f"opt_{i}") for i, plan in enumerate(kept, start=1))

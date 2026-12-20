@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from seatshift.domain.canonical import (
@@ -239,11 +239,7 @@ def apply_changes(snapshot: EventSnapshot, changes: Sequence[CanonicalChange]) -
             guest = guests.get(change.guest_id)
             if guest is None:
                 raise DomainValidationError(f"UNKNOWN_GUEST:{change.guest_id}")
-            guests[change.guest_id] = CanonicalGuest(
-                guest_id=guest.guest_id,
-                alias=guest.alias,
-                needs_accessible=change.needs_accessible,
-            )
+            guests[change.guest_id] = replace(guest, needs_accessible=change.needs_accessible)
         elif isinstance(change, SetSeatAccessibleChange):
             seat = seats.get(change.seat_id)
             if seat is None:
