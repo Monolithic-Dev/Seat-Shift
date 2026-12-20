@@ -22,10 +22,10 @@
 3. Execute live `eval/cloud_latency.py --api-url <ApiUrl>` and live DynamoDB/S3/CloudWatch smoke checks (`INT01`–`INT04`).
 4. Optional **Task 25 (P1):** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — deferred until P0 live demo passes.
 5. Role A alignment follow-up (`docs/progress/INTEGRATION.md`): `LOCK`, `table.capacity`, weighted `P`, 4-call CP-SAT frontier, and `solver/cp_sat.py:120` mypy fix.
-6. Role C frontend implementation is present under `apps/web/`; GitHub CI now passes lint, typecheck, tests, and production build. Complete browser-at-target-size and cloud integration evidence before calling the product release-ready.
+6. Role C frontend implementation is present under `apps/web/`; GitHub CI now passes lint, typecheck, tests, and production build. Browser smoke coverage is implemented for 390px, 768px, and 1440px Chromium viewports; authenticated journeys still require real Clerk/Cognito credentials. Cloud integration evidence remains before calling the product release-ready.
 
 ## Current repository audit
 
 The repository is at **P0 local integration closeout**: backend routes, local and DynamoDB/S3 adapters, solver bridge, generated API types, event workspace, hall editor, simulation, guest wishes, and CI configuration are present. Backend evidence is strong (`158` tests, Ruff, and strict mypy passed on 20 December 2026); GitHub CI also passed the frontend lint, typecheck, test, and production build jobs on the audit commit.
 
-The following are not proven by repository code alone: live Cognito/API Gateway/Lambda behavior, real AWS DynamoDB/S3 permissions, latency/cost at the advertised cap, browser journeys at 390/768/1440, signed-out playback, rollback, and final release evidence. Do not mark P0 release complete until `INT01`–`INT04` have real artifacts.
+The following are not proven by repository code alone: live Cognito/API Gateway/Lambda behavior, real AWS DynamoDB/S3 permissions, latency/cost at the advertised cap, authenticated browser journeys with real Clerk/Cognito credentials, signed-out playback, rollback, and final release evidence. Do not mark P0 release complete until `INT01`–`INT04` have real artifacts.
