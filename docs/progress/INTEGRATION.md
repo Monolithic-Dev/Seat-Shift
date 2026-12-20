@@ -14,12 +14,12 @@
 
 ## Role A Alignment Checklist (`A02`–`A07` Follow-Up PR)
 
-Role B does **not** edit `solver/` or `verification/` directly. Please align the following against `docs/general/contracts/openapi.yaml` and `docs/SeatShift_TEAM_EXECUTION_MASTER.md` before `INT01`:
+The production `SolverBridge` uses `solver/repair.py` against the canonical Stage 09 models. The alignment below is implemented and covered by the solver, frontier, and contract tests. The older `solver/cp_sat.py` and `solver/frontier.py` modules are retained only for legacy evaluation tests and are not on the API execution path.
 
-1. **Domain Fields:** Support `schemaVersion=1`, `title`, `Table.label`, `Guest.alias`, `Snapshot.assignments`, `LOCK`, `HARD_SAME`, `HARD_DIFFERENT`, `PREFER_SAME`, `PREFER_DIFFERENT`, and `Rule.weight` (`1..10`).
-2. **Verifier (`verification/checker.py`):** Check `LOCK` rules and `table.capacity` explicitly, and sum `rule.weight` (not `1`) for soft penalty `P`.
-3. **Solver (`solver/cp_sat.py`):** Enforce `LOCK` constraints, scale objective `P*(|G_old|+1)+M` with `rule.weight`, return `SolverRun` telemetry, emit structured assumption/conflict cores (`SOLVER_SUFFICIENT`/`UNCONFIRMED`), and fix strict `mypy` error at `solver/cp_sat.py:120` (`int` appended to `list[LinearExpr]`, temporarily suppressed in `pyproject.toml`).
-4. **Frontier (`solver/frontier.py`):** Replace backtracking `enumerate_verified` with the bounded 4-call CP-SAT sweep (`m, m+1, m+3, m+7`) returning non-dominated pairs including `(M=1, P=5)` and `(M=2, P=0)` on the canonical 6-seat fixture when `G6` arrives needing `A1`.
+1. **Domain Fields:** Supported by `domain/canonical.py` and `domain/rules.py` (`schemaVersion=1`, `title`, labels/aliases/assignments, all five rule types, and weights `1..10`).
+2. **Verifier (`adapters/solver_bridge.py`):** Checks `LOCK` and `table.capacity` explicitly and sums `rule.weight` for soft penalty `P`; `verify_candidate` is fail-closed.
+3. **Solver (`solver/repair.py`):** Enforces locks/capacity, uses weighted penalties, and returns `RepairRun` telemetry. Solver proof metadata remains truthful (`OPTIMAL`/`FEASIBLE`/`UNKNOWN`); no unsupported conflict-core claim is emitted.
+4. **Frontier (`solver/repair.py`):** Uses the bounded four-call CP-SAT sweep (`m, m+1, m+3, m+7`) and returns non-dominated verified pairs, including `(M=1, P=5)` and `(M=2, P=0)` on the canonical six-seat fixture when `G6` arrives needing accessible seating.
 
 ## Role C Handoff Notes
 

@@ -27,6 +27,7 @@ _Expr = cp_model.LinearExpr | int
 
 # With two runs or more, the first may use this share of the time left.
 _FIRST_SHARE = 0.5
+_FRONTIER_MOVE_OFFSETS = (1, 3, 7)
 _STATUS: dict[cp_model.CpSolverStatus, RunStatus] = {
     cp_model.OPTIMAL: "OPTIMAL",
     cp_model.FEASIBLE: "FEASIBLE",
@@ -236,10 +237,14 @@ def find_repairs(
     wishes_met: Mapping[str, frozenset[Wish]] | None = None,
     deadline_seconds: float = 16.0,
 ) -> tuple[RepairRun, ...]:
-    """Search for the fewest moves, then for the best preferences, then in between.
+    """Run the bounded four-call repair frontier.
 
     `old_seats` is where the guests sat before, including seats that are now gone.
     Wishes are only scored when `wishes_met` is given.
+
+    The first call establishes the minimum movement ``m``. The remaining three
+    calls search the explicitly bounded movement budgets ``m+1``, ``m+3`` and
+    ``m+7``. This is a sampled, non-exhaustive frontier by design.
     """
     deadline = monotonic() + deadline_seconds
     model = _RepairModel(snapshot, old_seats, wishes_met)
@@ -249,14 +254,15 @@ def find_repairs(
     fewest = model.search("MOVES", budget=None, seconds=deadline_seconds * _FIRST_SHARE)
     if fewest.status in ("INFEASIBLE", "MODEL_INVALID"):
         return (fewest,)
-    if fewest.status == "OPTIMAL" and fewest.penalty == 0:
-        return (fewest,)
-
-    time_left = deadline - monotonic()
-    happiest = model.search("PENALTY_THEN_MOVES", budget=None, seconds=time_left * _FIRST_SHARE)
-    runs: tuple[RepairRun, ...] = (fewest, happiest)
-    middle = (fewest.moved_count + happiest.moved_count) // 2
-    if fewest.assignments and happiest.assignments and middle > fewest.moved_count:
-        time_left = deadline - monotonic()
-        runs += (model.search("PENALTY_THEN_MOVES", budget=middle, seconds=time_left),)
-    return runs
+    runs: list[RepairRun] = [fewest]
+    for index, offset in enumerate(_FRONTIER_MOVE_OFFSETS):
+        time_left = max(0.01, deadline - monotonic())
+        seconds = time_left / (len(_FRONTIER_MOVE_OFFSETS) - index)
+        runs.append(
+            model.search(
+                "PENALTY_THEN_MOVES",
+                budget=fewest.moved_count + offset,
+                seconds=seconds,
+            )
+        )
+    return tuple(runs)
