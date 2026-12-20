@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import boto3
+from botocore.config import Config
 from fastapi import FastAPI
 
 from seatshift.adapters.dynamodb.repository import DynamoRepository, create_table_if_missing
@@ -30,7 +31,12 @@ def attach_services(app: FastAPI, settings: Settings) -> None:
     storage: StoragePort | None = None
     if settings.export_bucket_name:
         storage = S3ExportsAdapter(
-            client=boto3.client("s3", region_name=settings.aws_region),
+            client=boto3.client(
+                "s3",
+                region_name=settings.aws_region,
+                endpoint_url=f"https://s3.{settings.aws_region}.amazonaws.com",
+                config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+            ),
             bucket_name=settings.export_bucket_name,
         )
         app.state.export_service = ExportService(repo=repo, storage=storage)
