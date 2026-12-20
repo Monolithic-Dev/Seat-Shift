@@ -91,6 +91,7 @@ def test_dto_required_fields_match_openapi_components() -> None:
         "RevisionDetail": schemas.RevisionDetailDTO,
         "Move": schemas.MoveDTO,
         "Violation": schemas.ViolationDTO,
+        "UnmetWish": schemas.UnmetWishDTO,
         "SolverRun": schemas.SolverRunDTO,
         "Option": schemas.OptionDTO,
         "Conflict": schemas.ConflictDTO,

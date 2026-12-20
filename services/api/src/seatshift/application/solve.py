@@ -5,11 +5,12 @@ from __future__ import annotations
 import hashlib
 import time
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 from threading import RLock
 from typing import Literal
 
-from seatshift.api.errors import ErrorCode, SeatShiftError
+from seatshift.api.errors import ErrorCode, Issue, SeatShiftError
 from seatshift.api.schemas import (
     AssignmentDTO,
     ChangeAddRuleDTO,
@@ -21,6 +22,7 @@ from seatshift.api.schemas import (
     ChangeSetAccessibleDTO,
     ChangeSetSeatAccessibleDTO,
     ChangeUnblockSeatDTO,
+    ConflictDTO,
     DiscoveredPairDTO,
     HardPairDTO,
     LockDTO,
@@ -30,10 +32,17 @@ from seatshift.api.schemas import (
     SnapshotDTO,
     SoftPairDTO,
     SolveResultDTO,
+    SolverRunDTO,
+    UnmetWishDTO,
     ViolationDTO,
 )
 from seatshift.application.quota import QuotaService
-from seatshift.domain.canonical import CanonicalGuest, canonical_json, state_hash
+from seatshift.domain.canonical import (
+    CanonicalGuest,
+    EventSnapshot,
+    canonical_json,
+    state_hash,
+)
 from seatshift.domain.changes import (
     AddRuleChange,
     ArrivalChange,
@@ -46,7 +55,9 @@ from seatshift.domain.changes import (
     SetSeatAccessibleChange,
     UnblockSeatChange,
     apply_changes,
+    validate_snapshot,
 )
+from seatshift.domain.conflicts import find_conflicts
 from seatshift.domain.rules import (
     CanonicalRule,
     CanonicalRuleType,
@@ -55,8 +66,15 @@ from seatshift.domain.rules import (
     SoftPairRule,
 )
 from seatshift.ports.clock import ClockPort, SystemClock, format_iso_utc
-from seatshift.ports.repository import RepositoryPort
-from seatshift.ports.solver import SolverPort, VerifiedCandidate
+from seatshift.ports.repository import EventDetailRecord, RepositoryPort, RevisionRecord
+from seatshift.ports.solver import SolverPort, SolverRun, VerifiedCandidate
+
+_MESSAGES = {
+    "VERIFIED_OPTIONS": "Every plan was checked against the rules.",
+    "INFEASIBLE": "No seating plan can meet all the rules.",
+    "UNKNOWN": "No plan was found in the time allowed. One may still exist.",
+    "FAILED": "The search failed. The saved plan is unchanged.",
+}
 
 
 def _rule_dto_to_domain(rule: RuleDTO) -> CanonicalRule:
@@ -99,6 +117,7 @@ def _changes_dto_to_domain(changes: list[ChangeDTO]) -> list[CanonicalChange]:
                         guest_id=change.guest.guestId,
                         alias=change.guest.alias,
                         needs_accessible=change.guest.needsAccessible,
+                        wishes=tuple(change.guest.wishes),
                     )
                 )
             )
@@ -139,8 +158,28 @@ def _candidate_to_dto(cand: VerifiedCandidate) -> OptionDTO:
         penalty=cand.penalty,
         moves=[MoveDTO(guestId=g, fromSeat=old, toSeat=new) for g, old, new in cand.moves],
         violations=[ViolationDTO(ruleId=rid, weight=w) for rid, w in cand.violations],
+        unmetWishes=[UnmetWishDTO(guestId=gid, wish=wish) for gid, wish in cand.unmet_wishes],
         solverStatus=cand.solver_status,
         verified=True,
+    )
+
+
+def _run_to_dto(run: SolverRun) -> SolverRunDTO:
+    return SolverRunDTO(
+        objective=run.objective,
+        budget=run.budget,
+        status=run.status,
+        elapsedMs=min(30_000, int(run.elapsed_seconds * 1000)),
+        objectiveValue=run.objective_value,
+        objectiveBound=run.objective_bound,
+    )
+
+
+def _explain(snapshot: EventSnapshot) -> ConflictDTO:
+    conflicts = find_conflicts(snapshot)[:50]
+    return ConflictDTO(
+        proof="DIRECT" if conflicts else "UNCONFIRMED",
+        issues=[Issue(code=c.code, message=c.message, refs=list(c.refs)) for c in conflicts],
     )
 
 
@@ -155,12 +194,14 @@ class SolveService:
         quota: QuotaService,
         clock: ClockPort | None = None,
         ttl_seconds: int = 900,
+        deadline_seconds: float = 8.0,
     ) -> None:
         self._repo = repo
         self._solver = solver
         self._quota = quota
         self._clock: ClockPort = clock if clock is not None else SystemClock()
         self._ttl_seconds = ttl_seconds
+        self._deadline_seconds = deadline_seconds
         self._lock = RLock()
         self._solves: dict[tuple[str, str, str], SolveResultDTO] = {}
         self._idem: dict[tuple[str, str, str], tuple[str, str]] = {}
@@ -186,12 +227,11 @@ class SolveService:
         base_revision: int,
         changes: list[ChangeDTO],
         idempotency_key: str | None = None,
-        deadline_seconds: float = 16.0,
     ) -> tuple[SolveResultDTO, int]:
-        """Run or replay a bounded repair solve. Returns (SolveResultDTO, HTTP status)."""
-        rev = self._repo.get_revision(owner_id, event_id, base_revision)
-        if rev is None:
-            raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Base revision not found.")
+        """Run or replay a bounded repair solve. Returns (SolveResultDTO, HTTP status).
+
+        Revision 0 is the draft, so plans can be tried before publishing.
+        """
         event_detail = self._repo.get_event(owner_id, event_id)
         if event_detail is None:
             raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Event not found.")
@@ -201,18 +241,32 @@ class SolveService:
                 409,
                 "Event head revision has advanced.",
             )
+        # Revision 0 is the draft, which was just read.
+        base: EventDetailRecord | RevisionRecord | None = event_detail
+        if base_revision > 0:
+            base = self._repo.get_revision(owner_id, event_id, base_revision)
+        if base is None:
+            raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Base revision not found.")
+        baseline, layout = base.snapshot, base.layout
 
         try:
             domain_changes = _changes_dto_to_domain(changes)
-            post_change = apply_changes(rev.snapshot, domain_changes)
+            post_change = apply_changes(baseline, domain_changes)
         except (DomainValidationError, ValueError) as exc:
             raise SeatShiftError(ErrorCode.INVALID_INPUT, 400, str(exc)) from exc
+        # Who sits where may be wrong, since the solver is about to replace it.
+        issues = validate_snapshot(replace(post_change, assignments=()))
+        if issues:
+            raise SeatShiftError(
+                ErrorCode.INVALID_INPUT, 400, f"These guests cannot be seated yet: {issues[0]}"
+            )
 
         input_hash = hashlib.sha256(
             canonical_json(
                 {
-                    "baseHash": rev.snapshot_hash,
+                    "baseHash": state_hash(baseline),
                     "postHash": state_hash(post_change),
+                    "layout": layout.to_canonical_dict() if layout else None,
                 }
             ).encode("utf-8")
         ).hexdigest()
@@ -254,13 +308,14 @@ class SolveService:
             solve_id = f"sol_{uuid.uuid4().hex[:16]}"
             self._inflight[(owner_id, event_id)] = (solve_id, base_revision)
 
-        self._quota.admit(owner_id, is_replay=False)
-        started = time.monotonic()
         try:
+            self._quota.admit(owner_id, is_replay=False)
+            started = time.monotonic()
             output = self._solver.solve_frontier(
-                baseline=rev.snapshot,
+                baseline=baseline,
                 post_change=post_change,
-                deadline_seconds=deadline_seconds,
+                layout=layout,
+                deadline_seconds=self._deadline_seconds,
             )
             elapsed_ms = min(30_000, int((time.monotonic() - started) * 1000))
             options_dto = [_candidate_to_dto(opt) for opt in output.options[:3]]
@@ -268,25 +323,20 @@ class SolveService:
                 DiscoveredPairDTO(movedCount=opt.movedCount, penalty=opt.penalty)
                 for opt in options_dto[:4]
             ]
-            message = (
-                "Verified repair options generated."
-                if output.status == "VERIFIED_OPTIONS"
-                else "No feasible seating plan satisfies all hard constraints."
-            )
             result = SolveResultDTO(
                 solveId=solve_id,
                 baseRevision=base_revision,
                 inputHash=input_hash,
                 status=output.status,
                 options=options_dto,
-                runs=[],
-                conflict=None,
+                runs=[_run_to_dto(run) for run in output.runs],
+                conflict=_explain(post_change) if output.status == "INFEASIBLE" else None,
                 postChangeFacts=SnapshotDTO.model_validate(post_change.to_canonical_dict()),
                 elapsedMs=elapsed_ms,
                 expiresAt=expires_at,
                 solverVersion=output.solver_version[:80],
                 discoveredPairs=pairs_dto,
-                message=message,
+                message=_MESSAGES[output.status],
             )
             with self._lock:
                 self._solves[(owner_id, event_id, solve_id)] = result

@@ -1213,6 +1213,18 @@ components:
       description: Cognito access token, seatshift/api scope required; never ID token.
         Local test auth prohibited in demo.
   schemas:
+    Wish:
+      type: string
+      enum:
+      - WARM
+      - COOL
+      - QUIET
+      - NO_DRAUGHT
+      - LESS_CROWDED
+      - GOOD_VIEW
+      - NEAR_FOOD
+      - NEAR_DRINKS
+      - NEAR_RESTROOM
     Guest:
       type: object
       additionalProperties: false
@@ -1228,6 +1240,14 @@ components:
           minLength: 1
         needsAccessible: &id005
           type: boolean
+        wishes:
+          type: array
+          description: What the guest would like about their seat. Plans may leave a
+            wish unmet, which adds 3 to the penalty.
+          items:
+            $ref: '#/components/schemas/Wish'
+          maxItems: 5
+          minItems: 0
       required:
       - guestId
       - alias
@@ -1973,8 +1993,9 @@ components:
       properties:
         baseRevision:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 1000000
+          description: The published revision to change, or 0 for the draft.
         changes:
           type: array
           items:
@@ -2084,7 +2105,7 @@ components:
         penalty:
           type: integer
           minimum: 0
-          maximum: 5000
+          maximum: 8000
       required:
       - revision
       - parentRevision
@@ -2149,6 +2170,16 @@ components:
       required:
       - ruleId
       - weight
+    UnmetWish:
+      type: object
+      additionalProperties: false
+      properties:
+        guestId: *id004
+        wish:
+          $ref: '#/components/schemas/Wish'
+      required:
+      - guestId
+      - wish
     SolverRun:
       type: object
       additionalProperties: false
@@ -2181,7 +2212,7 @@ components:
           anyOf:
           - type: integer
             minimum: 0
-            maximum: 1010000
+            maximum: 2000000
           - type: 'null'
         objectiveBound:
           anyOf:
@@ -2212,7 +2243,7 @@ components:
         penalty:
           type: integer
           minimum: 0
-          maximum: 5000
+          maximum: 8000
         moves:
           type: array
           items:
@@ -2224,6 +2255,12 @@ components:
           items:
             $ref: '#/components/schemas/Violation'
           maxItems: 500
+          minItems: 0
+        unmetWishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnmetWish'
+          maxItems: 1000
           minItems: 0
         solverStatus:
           type: string
@@ -2240,6 +2277,7 @@ components:
       - penalty
       - moves
       - violations
+      - unmetWishes
       - solverStatus
       - verified
     Conflict:
@@ -2268,7 +2306,7 @@ components:
         solveId: *id001
         baseRevision:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 1000000
         inputHash: *id008
         status:
@@ -2321,7 +2359,7 @@ components:
               penalty:
                 type: integer
                 minimum: 0
-                maximum: 5000
+                maximum: 8000
             required:
             - movedCount
             - penalty

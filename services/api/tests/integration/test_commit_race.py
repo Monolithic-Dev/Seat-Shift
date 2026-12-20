@@ -25,6 +25,7 @@ from seatshift.application.events import EventService
 from seatshift.application.quota import QuotaService
 from seatshift.application.solve import SolveService
 from seatshift.domain.canonical import EventSnapshot, parse_snapshot
+from seatshift.domain.layout import VenueLayout
 from seatshift.ports.clock import FixedClock
 from seatshift.ports.solver import SolverBridgeOutput
 
@@ -41,6 +42,7 @@ class _DeterministicSolver:
         *,
         baseline: EventSnapshot,
         post_change: EventSnapshot,
+        layout: VenueLayout | None = None,
         deadline_seconds: float = 16.0,
     ) -> SolverBridgeOutput:
         opt_a = verify_candidate(

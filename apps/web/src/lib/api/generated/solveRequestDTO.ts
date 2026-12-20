@@ -15,7 +15,7 @@ import type { ChangeUnblockSeatDTO } from './changeUnblockSeatDTO';
 
 export interface SolveRequestDTO {
   /**
-     * @minimum 1
+     * @minimum 0
      * @maximum 1000000
      */
   baseRevision: number;

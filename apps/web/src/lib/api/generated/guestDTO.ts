@@ -4,6 +4,7 @@
  * SeatShift planning API
  * OpenAPI spec version: 0.1.0
  */
+import type { Wish } from './wish';
 
 export interface GuestDTO {
   /**
@@ -18,4 +19,6 @@ export interface GuestDTO {
      */
   alias: string;
   needsAccessible: boolean;
+  /** @maxItems 5 */
+  wishes?: Wish[];
 }

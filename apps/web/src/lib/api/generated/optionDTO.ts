@@ -7,6 +7,7 @@
 import type { AssignmentDTO } from './assignmentDTO';
 import type { MoveDTO } from './moveDTO';
 import type { OptionDTOSolverStatus } from './optionDTOSolverStatus';
+import type { UnmetWishDTO } from './unmetWishDTO';
 import type { ViolationDTO } from './violationDTO';
 
 export interface OptionDTO {
@@ -28,7 +29,7 @@ export interface OptionDTO {
   movedCount: number;
   /**
      * @minimum 0
-     * @maximum 5000
+     * @maximum 8000
      */
   penalty: number;
   /**
@@ -41,6 +42,8 @@ export interface OptionDTO {
      * @maxItems 500
      */
   violations: ViolationDTO[];
+  /** @maxItems 1000 */
+  unmetWishes: UnmetWishDTO[];
   solverStatus: OptionDTOSolverStatus;
   verified: true;
 }

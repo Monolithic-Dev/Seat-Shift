@@ -34,7 +34,7 @@ export interface RevisionSummaryDTO {
   movedCount: number;
   /**
      * @minimum 0
-     * @maximum 5000
+     * @maximum 8000
      */
   penalty: number;
 }

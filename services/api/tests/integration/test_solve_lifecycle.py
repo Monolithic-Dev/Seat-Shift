@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from seatshift.adapters.local_store import LocalStore
-from seatshift.adapters.solver_bridge import verify_candidate
+from seatshift.adapters.solver_bridge import SolverBridge, verify_candidate
 from seatshift.api.auth import Principal
 from seatshift.api.deps import get_current_principal
 from seatshift.api.errors import ErrorCode, SeatShiftError, register_exception_handlers
@@ -22,6 +22,7 @@ from seatshift.application.events import EventService
 from seatshift.application.quota import QuotaService
 from seatshift.application.solve import SolveService
 from seatshift.domain.canonical import EventSnapshot
+from seatshift.domain.layout import VenueLayout
 from seatshift.ports.clock import FixedClock
 from seatshift.ports.solver import SolverBridgeOutput, SolverPort
 
@@ -42,6 +43,7 @@ class _FakeSolver:
         *,
         baseline: EventSnapshot,
         post_change: EventSnapshot,
+        layout: VenueLayout | None = None,
         deadline_seconds: float = 16.0,
     ) -> SolverBridgeOutput:
         self.calls += 1
@@ -165,3 +167,34 @@ def test_inflight_duplicate_returns_202_and_expired_revision_returns_409() -> No
 
     # Simulate unexpected raise inside service -> SeatShiftError works cleanly.
     assert isinstance(SeatShiftError(ErrorCode.RESULT_EXPIRED, 409, "stale"), SeatShiftError)
+
+
+def test_draft_is_solved_as_revision_zero() -> None:
+    client, _store, _event_id = _setup(SolverBridge())
+    raw = {**_sample_raw(), "assignments": []}
+    event_id = client.post("/events", json={"snapshot": raw}).json()["event"]["eventId"]
+
+    res = client.post(f"/events/{event_id}/solve", json={"baseRevision": 0, "changes": []})
+
+    assert res.status_code == 200
+    assert len(res.json()["options"][0]["assignments"]) == len(raw["guests"])
+
+
+def test_impossible_changes_say_why() -> None:
+    client, _store, event_id = _setup(SolverBridge())
+    seats = [seat["seatId"] for seat in _sample_raw()["seats"][:2]]
+    changes = [{"type": "BLOCK_SEAT", "seatId": seat} for seat in seats]
+    res = client.post(f"/events/{event_id}/solve", json={"baseRevision": 1, "changes": changes})
+    body = res.json()
+    assert body["status"] == "INFEASIBLE"
+    assert body["conflict"]["proof"] == "DIRECT"
+    assert "NOT_ENOUGH_SEATS" in {issue["code"] for issue in body["conflict"]["issues"]}
+
+
+def test_reaching_the_solve_limit_does_not_leave_the_event_busy() -> None:
+    client, store, event_id = _setup(_FakeSolver())
+    service: SolveService = client.app.state.solve_service  # type: ignore[attr-defined]
+    service._quota = QuotaService(repo=store, hourly_cap=0)
+    for _ in range(2):
+        res = client.post(f"/events/{event_id}/solve", json=_arrival_payload())
+        assert res.status_code == 429

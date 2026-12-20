@@ -36,7 +36,8 @@ def get_solve_service(request: Request) -> SolveService:
     operation_id="solve",
     responses={202: {"model": SolveResultDTO, "description": "Solve still running"}},
 )
-async def solve_event(
+# Not async: solving takes seconds, and would stop every other request meanwhile.
+def solve_event(
     event_id: str,
     body: SolveRequestDTO,
     response: Response,

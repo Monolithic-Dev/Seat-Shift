@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from seatshift.api.errors import Issue
+from seatshift.domain.canonical import MAX_WISHES, Wish
 from seatshift.domain.event_info import MAX_DESCRIPTION, MAX_EXPECTED_GUESTS, EventType
 from seatshift.domain.layout import (
     MAX_HALL_HEIGHT,
@@ -40,6 +41,9 @@ TimeStr = Annotated[str, Field(pattern=r"^\d{2}:\d{2}$")]
 OffsetMetres = Annotated[float, Field(ge=-MAX_HALL_SIDE, le=MAX_HALL_SIDE)]
 Degrees = Annotated[float, Field(ge=-360, le=360)]
 
+# 500 broken preferences of weight 10, and 1,000 unmet wishes of weight 3.
+MAX_PENALTY = 8000
+
 
 class StrictModel(BaseModel):
     """Base DTO forbidding unknown properties."""
@@ -51,6 +55,7 @@ class GuestDTO(StrictModel):
     guestId: IdStr
     alias: str = Field(min_length=1, max_length=80)
     needsAccessible: bool
+    wishes: list[Wish] = Field(default_factory=list, max_length=MAX_WISHES)
 
 
 class TableDTO(StrictModel):
@@ -268,7 +273,7 @@ class PublishDTO(StrictModel):
 
 
 class SolveRequestDTO(StrictModel):
-    baseRevision: int = Field(ge=1, le=1_000_000)
+    baseRevision: int = Field(ge=0, le=1_000_000)
     changes: list[ChangeDTO] = Field(min_length=0, max_length=50)
 
 
@@ -306,7 +311,7 @@ class RevisionSummaryDTO(StrictModel):
     createdAt: DateTimeStr
     snapshotHash: Sha256Hex
     movedCount: int = Field(ge=0, le=200)
-    penalty: int = Field(ge=0, le=5000)
+    penalty: int = Field(ge=0, le=MAX_PENALTY)
 
 
 class RevisionPageDTO(StrictModel):
@@ -331,9 +336,14 @@ class ViolationDTO(StrictModel):
     weight: int = Field(ge=1, le=10)
 
 
+class UnmetWishDTO(StrictModel):
+    guestId: IdStr
+    wish: Wish
+
+
 class DiscoveredPairDTO(StrictModel):
     movedCount: int = Field(ge=0, le=200)
-    penalty: int = Field(ge=0, le=5000)
+    penalty: int = Field(ge=0, le=MAX_PENALTY)
 
 
 class SolverRunDTO(StrictModel):
@@ -341,7 +351,7 @@ class SolverRunDTO(StrictModel):
     budget: int | None = Field(ge=0, le=200)
     status: Literal["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "MODEL_INVALID", "NOT_RUN"]
     elapsedMs: int = Field(ge=0, le=30_000)
-    objectiveValue: int | None = Field(ge=0, le=1_010_000)
+    objectiveValue: int | None = Field(ge=0, le=2_000_000)
     objectiveBound: float | None
 
 
@@ -349,9 +359,10 @@ class OptionDTO(StrictModel):
     candidateId: IdStr
     assignments: list[AssignmentDTO] = Field(min_length=0, max_length=200)
     movedCount: int = Field(ge=0, le=200)
-    penalty: int = Field(ge=0, le=5000)
+    penalty: int = Field(ge=0, le=MAX_PENALTY)
     moves: list[MoveDTO] = Field(min_length=0, max_length=200)
     violations: list[ViolationDTO] = Field(min_length=0, max_length=500)
+    unmetWishes: list[UnmetWishDTO] = Field(max_length=1000)
     solverStatus: Literal["OPTIMAL", "FEASIBLE"]
     verified: Literal[True]
 
@@ -363,7 +374,7 @@ class ConflictDTO(StrictModel):
 
 class SolveResultDTO(StrictModel):
     solveId: IdStr
-    baseRevision: int = Field(ge=1, le=1_000_000)
+    baseRevision: int = Field(ge=0, le=1_000_000)
     inputHash: Sha256Hex
     status: Literal["RUNNING", "VERIFIED_OPTIONS", "PARTIAL", "INFEASIBLE", "UNKNOWN", "FAILED"]
     options: list[OptionDTO] = Field(min_length=0, max_length=3)

@@ -3,6 +3,20 @@
   "$id": "https://seatshift.example/contracts/Error.schema.json",
   "$ref": "#/$defs/Error",
   "$defs": {
+    "Wish": {
+      "type": "string",
+      "enum": [
+        "WARM",
+        "COOL",
+        "QUIET",
+        "NO_DRAUGHT",
+        "LESS_CROWDED",
+        "GOOD_VIEW",
+        "NEAR_FOOD",
+        "NEAR_DRINKS",
+        "NEAR_RESTROOM"
+      ]
+    },
     "Guest": {
       "type": "object",
       "additionalProperties": false,
@@ -20,6 +34,15 @@
         },
         "needsAccessible": {
           "type": "boolean"
+        },
+        "wishes": {
+          "type": "array",
+          "description": "What the guest would like about their seat. Plans may leave a wish unmet, which adds 3 to the penalty.",
+          "items": {
+            "$ref": "#/$defs/Wish"
+          },
+          "maxItems": 5,
+          "minItems": 0
         }
       },
       "required": [
@@ -588,12 +611,562 @@
         "issues"
       ]
     },
+    "EventInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "WEDDING",
+            "CORPORATE",
+            "CONFERENCE",
+            "NETWORKING",
+            "OTHER"
+          ]
+        },
+        "eventDate": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startTime": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endTime": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedGuests": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "templateId": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "eventType",
+        "eventDate",
+        "startTime",
+        "endTime",
+        "expectedGuests",
+        "templateId"
+      ]
+    },
+    "Environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "WARM",
+                "NEUTRAL",
+                "COLD"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draught": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "noise": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "QUIET",
+                "MODERATE",
+                "LOUD"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stageView": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "GOOD",
+                "MODERATE",
+                "POOR"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "crowd": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 30.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "rotationY": {
+          "maximum": 360,
+          "minimum": -360,
+          "type": "number"
+        },
+        "width": {
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        "height": {
+          "maximum": 30.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        "depth": {
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "rotationY",
+        "width",
+        "height",
+        "depth"
+      ]
+    },
+    "Hall": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "width": {
+          "maximum": 100.0,
+          "minimum": 3.0,
+          "type": "number"
+        },
+        "depth": {
+          "maximum": 100.0,
+          "minimum": 3.0,
+          "type": "number"
+        },
+        "height": {
+          "maximum": 30.0,
+          "minimum": 2.0,
+          "type": "number"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        }
+      },
+      "required": [
+        "name",
+        "width",
+        "depth",
+        "height",
+        "environment"
+      ]
+    },
+    "TableLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tableId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "ROUND",
+            "RECTANGLE",
+            "ROW"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "STANDARD",
+            "VIP"
+          ]
+        },
+        "placement": {
+          "$ref": "#/$defs/Placement"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        }
+      },
+      "required": [
+        "tableId",
+        "shape",
+        "category",
+        "placement",
+        "environment"
+      ]
+    },
+    "SeatLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seatId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "rotationY": {
+          "maximum": 360,
+          "minimum": -360,
+          "type": "number"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        }
+      },
+      "required": [
+        "seatId",
+        "x",
+        "z",
+        "rotationY",
+        "environment"
+      ]
+    },
+    "Structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "structureId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "STAGE",
+            "DANCE_FLOOR",
+            "ENTRANCE",
+            "EMERGENCY_EXIT",
+            "DOOR",
+            "WINDOW",
+            "WALL",
+            "PILLAR",
+            "WALKWAY",
+            "STAIRS",
+            "RAMP",
+            "DECORATION"
+          ]
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/Placement"
+        }
+      },
+      "required": [
+        "structureId",
+        "type",
+        "label",
+        "placement"
+      ]
+    },
+    "Service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serviceId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "BUFFET",
+            "BEVERAGE",
+            "CATERING",
+            "PHOTO_BOOTH",
+            "GIFT_COUNTER",
+            "MEDICAL",
+            "RESTROOM",
+            "REGISTRATION",
+            "INFORMATION"
+          ]
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/Placement"
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "accessible": {
+          "type": "boolean"
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "PUBLIC",
+            "STAFF_ONLY",
+            "RESTRICTED"
+          ]
+        }
+      },
+      "required": [
+        "serviceId",
+        "type",
+        "label",
+        "placement",
+        "capacity",
+        "open",
+        "accessible",
+        "access"
+      ]
+    },
+    "Zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zoneId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/Placement"
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "PUBLIC",
+            "STAFF_ONLY",
+            "RESTRICTED"
+          ]
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        }
+      },
+      "required": [
+        "zoneId",
+        "label",
+        "placement",
+        "access",
+        "environment"
+      ]
+    },
+    "VenueLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "layoutVersion": {
+          "const": 1,
+          "type": "integer"
+        },
+        "hall": {
+          "$ref": "#/$defs/Hall"
+        },
+        "tables": {
+          "items": {
+            "$ref": "#/$defs/TableLayout"
+          },
+          "maxItems": 30,
+          "type": "array",
+          "minItems": 0
+        },
+        "seats": {
+          "items": {
+            "$ref": "#/$defs/SeatLayout"
+          },
+          "maxItems": 200,
+          "type": "array",
+          "minItems": 0
+        },
+        "structures": {
+          "items": {
+            "$ref": "#/$defs/Structure"
+          },
+          "maxItems": 60,
+          "type": "array",
+          "minItems": 0
+        },
+        "services": {
+          "items": {
+            "$ref": "#/$defs/Service"
+          },
+          "maxItems": 30,
+          "type": "array",
+          "minItems": 0
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "minItems": 0
+        }
+      },
+      "required": [
+        "layoutVersion",
+        "hall",
+        "tables",
+        "seats",
+        "structures",
+        "services",
+        "zones"
+      ]
+    },
     "CreateEvent": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "snapshot": {
           "$ref": "#/$defs/Snapshot"
+        },
+        "info": {
+          "$ref": "#/$defs/EventInfo"
+        },
+        "layout": {
+          "$ref": "#/$defs/VenueLayout"
         }
       },
       "required": [
@@ -611,6 +1184,12 @@
         },
         "snapshot": {
           "$ref": "#/$defs/Snapshot"
+        },
+        "info": {
+          "$ref": "#/$defs/EventInfo"
+        },
+        "layout": {
+          "$ref": "#/$defs/VenueLayout"
         }
       },
       "required": [
@@ -638,8 +1217,9 @@
       "properties": {
         "baseRevision": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 1000000
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "The published revision to change, or 0 for the draft."
         },
         "changes": {
           "type": "array",
@@ -712,6 +1292,9 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "info": {
+          "$ref": "#/$defs/EventInfo"
         }
       },
       "required": [
@@ -720,7 +1303,8 @@
         "status",
         "headRevision",
         "draftVersion",
-        "updatedAt"
+        "updatedAt",
+        "info"
       ]
     },
     "EventDetail": {
@@ -737,12 +1321,23 @@
           "type": "string",
           "maxLength": 64,
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VenueLayout"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "event",
         "snapshot",
-        "snapshotHash"
+        "snapshotHash",
+        "layout"
       ]
     },
     "EventPage": {
@@ -805,7 +1400,7 @@
         "penalty": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 5000
+          "maximum": 8000
         }
       },
       "required": [
@@ -855,11 +1450,22 @@
         },
         "snapshot": {
           "$ref": "#/$defs/Snapshot"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VenueLayout"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "revision",
-        "snapshot"
+        "snapshot",
+        "layout"
       ]
     },
     "Move": {
@@ -912,6 +1518,25 @@
         "weight"
       ]
     },
+    "UnmetWish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "wish": {
+          "$ref": "#/$defs/Wish"
+        }
+      },
+      "required": [
+        "guestId",
+        "wish"
+      ]
+    },
     "SolverRun": {
       "type": "object",
       "additionalProperties": false,
@@ -956,7 +1581,7 @@
             {
               "type": "integer",
               "minimum": 0,
-              "maximum": 1010000
+              "maximum": 2000000
             },
             {
               "type": "null"
@@ -1007,7 +1632,7 @@
         "penalty": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 5000
+          "maximum": 8000
         },
         "moves": {
           "type": "array",
@@ -1023,6 +1648,14 @@
             "$ref": "#/$defs/Violation"
           },
           "maxItems": 500,
+          "minItems": 0
+        },
+        "unmetWishes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnmetWish"
+          },
+          "maxItems": 1000,
           "minItems": 0
         },
         "solverStatus": {
@@ -1044,6 +1677,7 @@
         "penalty",
         "moves",
         "violations",
+        "unmetWishes",
         "solverStatus",
         "verified"
       ]
@@ -1084,7 +1718,7 @@
         },
         "baseRevision": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 0,
           "maximum": 1000000
         },
         "inputHash": {
@@ -1166,7 +1800,7 @@
               "penalty": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 5000
+                "maximum": 8000
               }
             },
             "required": [

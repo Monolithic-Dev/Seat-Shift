@@ -37,6 +37,9 @@ class Wish(StrEnum):
     NEAR_RESTROOM = "NEAR_RESTROOM"
 
 
+MAX_WISHES = 5
+
+
 @dataclass(frozen=True, slots=True)
 class CanonicalGuest:
     """Canonical Guest matching OpenAPI schema."""
@@ -52,6 +55,8 @@ class CanonicalGuest:
         if not isinstance(self.needs_accessible, bool):
             raise ValueError("needsAccessible must be a boolean.")
         wishes = tuple(sorted({Wish(wish) for wish in self.wishes}))
+        if len(wishes) > MAX_WISHES:
+            raise ValueError(f"wishes cannot exceed {MAX_WISHES}.")
         object.__setattr__(self, "wishes", wishes)
 
     def to_dict(self) -> dict[str, object]:

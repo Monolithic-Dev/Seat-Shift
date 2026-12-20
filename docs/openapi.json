@@ -1319,7 +1319,7 @@
           },
           "penalty": {
             "type": "integer",
-            "maximum": 5000.0,
+            "maximum": 8000.0,
             "minimum": 0.0,
             "title": "Penalty"
           }
@@ -1736,6 +1736,14 @@
           "needsAccessible": {
             "type": "boolean",
             "title": "Needsaccessible"
+          },
+          "wishes": {
+            "items": {
+              "$ref": "#/components/schemas/Wish"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Wishes"
           }
         },
         "additionalProperties": false,
@@ -2003,7 +2011,7 @@
           },
           "penalty": {
             "type": "integer",
-            "maximum": 5000.0,
+            "maximum": 8000.0,
             "minimum": 0.0,
             "title": "Penalty"
           },
@@ -2024,6 +2032,14 @@
             "maxItems": 500,
             "minItems": 0,
             "title": "Violations"
+          },
+          "unmetWishes": {
+            "items": {
+              "$ref": "#/components/schemas/UnmetWishDTO"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Unmetwishes"
           },
           "solverStatus": {
             "type": "string",
@@ -2048,6 +2064,7 @@
           "penalty",
           "moves",
           "violations",
+          "unmetWishes",
           "solverStatus",
           "verified"
         ],
@@ -2222,7 +2239,7 @@
           },
           "penalty": {
             "type": "integer",
-            "maximum": 5000.0,
+            "maximum": 8000.0,
             "minimum": 0.0,
             "title": "Penalty"
           }
@@ -2527,7 +2544,7 @@
           "baseRevision": {
             "type": "integer",
             "maximum": 1000000.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Baserevision"
           },
           "changes": {
@@ -2585,7 +2602,7 @@
           "baseRevision": {
             "type": "integer",
             "maximum": 1000000.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Baserevision"
           },
           "inputHash": {
@@ -2741,7 +2758,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 1010000.0,
+                "maximum": 2000000.0,
                 "minimum": 0.0
               },
               {
@@ -2923,6 +2940,27 @@
         ],
         "title": "Temperature"
       },
+      "UnmetWishDTO": {
+        "properties": {
+          "guestId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Guestid"
+          },
+          "wish": {
+            "$ref": "#/components/schemas/Wish"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "guestId",
+          "wish"
+        ],
+        "title": "UnmetWishDTO"
+      },
       "UpdateDraftDTO": {
         "properties": {
           "expectedDraftVersion": {
@@ -3051,6 +3089,22 @@
           "weight"
         ],
         "title": "ViolationDTO"
+      },
+      "Wish": {
+        "type": "string",
+        "enum": [
+          "WARM",
+          "COOL",
+          "QUIET",
+          "NO_DRAUGHT",
+          "LESS_CROWDED",
+          "GOOD_VIEW",
+          "NEAR_FOOD",
+          "NEAR_DRINKS",
+          "NEAR_RESTROOM"
+        ],
+        "title": "Wish",
+        "description": "What a guest would like about their seat. Plans may leave a wish unmet."
       },
       "ZoneDTO": {
         "properties": {

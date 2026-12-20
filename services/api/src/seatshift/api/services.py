@@ -34,7 +34,12 @@ def attach_services(app: FastAPI, settings: Settings) -> None:
         )
         app.state.export_service = ExportService(repo=repo, storage=storage)
 
-    solves = SolveService(repo=repo, solver=SolverBridge(), quota=QuotaService(repo))
+    solves = SolveService(
+        repo=repo,
+        solver=SolverBridge(),
+        quota=QuotaService(repo),
+        deadline_seconds=settings.solver_deadline_seconds,
+    )
     app.state.event_service = EventService(repo)
     app.state.revision_service = RevisionService(repo)
     app.state.solve_service = solves

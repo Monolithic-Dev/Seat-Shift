@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     max_tables: int = Field(default=30, ge=1, le=30)
     max_rules: int = Field(default=500, ge=0, le=500)
     max_changes: int = Field(default=50, ge=1, le=50)
-    solver_deadline_seconds: float = Field(default=16.0, gt=0.0, le=16.0)
+    solver_deadline_seconds: float = Field(default=8.0, gt=0.0, le=16.0)
     max_request_bytes: int = Field(default=204_800, gt=0, le=204_800)
     max_response_bytes: int = Field(default=409_600, gt=0, le=409_600)
 

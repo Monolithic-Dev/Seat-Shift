@@ -19,7 +19,7 @@ export interface SolveResultDTO {
      */
   solveId: string;
   /**
-     * @minimum 1
+     * @minimum 0
      * @maximum 1000000
      */
   baseRevision: number;
