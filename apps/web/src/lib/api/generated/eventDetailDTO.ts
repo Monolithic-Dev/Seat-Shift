@@ -6,6 +6,7 @@
  */
 import type { EventSummaryDTO } from './eventSummaryDTO';
 import type { SnapshotDTO } from './snapshotDTO';
+import type { VenueLayoutDTO } from './venueLayoutDTO';
 
 export interface EventDetailDTO {
   event: EventSummaryDTO;
@@ -16,4 +17,5 @@ export interface EventDetailDTO {
      * @pattern ^[a-f0-9]{64}$
      */
   snapshotHash: string;
+  layout: VenueLayoutDTO | null;
 }

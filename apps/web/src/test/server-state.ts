@@ -64,6 +64,15 @@ export function makeEvent(
     headRevision: 0,
     draftVersion: 1,
     updatedAt: "2026-12-19T12:00:00Z",
+    info: {
+      description: "",
+      eventType: "OTHER",
+      eventDate: null,
+      startTime: null,
+      endTime: null,
+      expectedGuests: null,
+      templateId: null,
+    },
     ...overrides,
   };
 }
@@ -88,5 +97,6 @@ export function makeDetail(
     event,
     snapshot: makeSnapshot(event.title),
     snapshotHash: "0".repeat(64),
+    layout: null,
   };
 }

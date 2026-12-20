@@ -4,8 +4,13 @@
  * SeatShift planning API
  * OpenAPI spec version: 0.1.0
  */
+import type { EventInfoDTO } from './eventInfoDTO';
 import type { SnapshotDTO } from './snapshotDTO';
+import type { VenueLayoutDTO } from './venueLayoutDTO';
 
+/**
+ * Omitted info or layout keep their saved values.
+ */
 export interface UpdateDraftDTO {
   /**
      * @minimum 0
@@ -13,4 +18,6 @@ export interface UpdateDraftDTO {
      */
   expectedDraftVersion: number;
   snapshot: SnapshotDTO;
+  info?: EventInfoDTO | null;
+  layout?: VenueLayoutDTO | null;
 }

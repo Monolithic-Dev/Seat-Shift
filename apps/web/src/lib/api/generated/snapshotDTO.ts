@@ -25,12 +25,12 @@ export interface SnapshotDTO {
      */
   guests: GuestDTO[];
   /**
-     * @minItems 1
+     * @minItems 0
      * @maxItems 30
      */
   tables: TableDTO[];
   /**
-     * @minItems 1
+     * @minItems 0
      * @maxItems 200
      */
   seats: SeatDTO[];

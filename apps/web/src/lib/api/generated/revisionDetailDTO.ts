@@ -6,8 +6,10 @@
  */
 import type { RevisionSummaryDTO } from './revisionSummaryDTO';
 import type { SnapshotDTO } from './snapshotDTO';
+import type { VenueLayoutDTO } from './venueLayoutDTO';
 
 export interface RevisionDetailDTO {
   revision: RevisionSummaryDTO;
   snapshot: SnapshotDTO;
+  layout: VenueLayoutDTO | null;
 }

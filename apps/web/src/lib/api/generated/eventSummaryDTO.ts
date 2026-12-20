@@ -4,6 +4,7 @@
  * SeatShift planning API
  * OpenAPI spec version: 0.1.0
  */
+import type { EventInfoDTO } from './eventInfoDTO';
 import type { EventSummaryDTOStatus } from './eventSummaryDTOStatus';
 
 export interface EventSummaryDTO {
@@ -31,4 +32,5 @@ export interface EventSummaryDTO {
      * @maxLength 64
      */
   updatedAt: string;
+  info: EventInfoDTO;
 }
