@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("public landing page", () => {
+  test("renders the guest planning journey", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(
+      page.getByRole("heading", { name: "Design the room, seat every guest" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Try a room without an account" }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
+    await expect(page.getByText("The rooms and guests on this page are examples.")).toBeVisible();
+  });
+
+  test("keeps the guest path usable on a phone viewport", async ({ page }) => {
+    await page.goto("/");
+
+    const guestLink = page.getByRole("link", { name: "Try a room without an account" });
+    await expect(guestLink).toBeVisible();
+    await guestLink.click();
+    await expect(page).toHaveURL(/#room$/);
+  });
+});

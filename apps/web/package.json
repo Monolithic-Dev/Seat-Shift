@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "generate-types": "orval --config orval.config.ts"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -34,6 +36,7 @@
     "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
     "orval": "^8.54.0",
+    "@playwright/test": "^1.57.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vite": "^8.4.4",
