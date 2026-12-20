@@ -92,6 +92,19 @@ The Clerk and TanStack Query providers are in `src/app/providers/providers.tsx`,
 The query provider supplies Clerk's in-memory `getToken()` result to
 `setAccessTokenSource`; tokens are never persisted in browser storage.
 
+## Browser smoke tests
+
+The Playwright suite covers the public guest-planning journey in desktop and
+390px mobile Chromium. It needs a real Clerk publishable key because the app
+intentionally fails closed when authentication is not configured:
+
+```bash
+pnpm exec playwright install chromium
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_... pnpm e2e
+```
+
+Keep the key in an untracked `.env.local` file; never commit Clerk credentials.
+
 ## Linting
 
 ESLint uses the Next.js Core Web Vitals and TypeScript rules (`eslint.config.mjs`). `pnpm install` also sets up a Husky pre-commit hook that runs `eslint --fix` on the staged files in `apps/web` (`.lintstagedrc.mjs`). Errors and warnings that cannot be fixed automatically stop the commit.
