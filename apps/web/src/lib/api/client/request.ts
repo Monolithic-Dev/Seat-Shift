@@ -9,9 +9,8 @@ let getAccessToken: AccessTokenSource = () => null;
 
 /**
  * Lets the auth layer supply a bearer token. The token stays in that layer's
- * memory. Nothing sets a source yet: the web app signs in with Clerk, but the
- * API still verifies Cognito tokens. Until it accepts Clerk's, requests are
- * anonymous, which the local API accepts with AUTH_MODE=local_bypass.
+ * memory; the Clerk provider supplies it in local/dev integration and the
+ * production provider can supply a Cognito token without changing this client.
  */
 export function setAccessTokenSource(source: AccessTokenSource): void {
   getAccessToken = source;

@@ -24,7 +24,10 @@ pnpm dlx clerk@latest env pull
 
 `/` is public; `/dashboard` and `/events` need sign-in. Call `await auth.protect()` in every page, route handler and server function that needs it, inside `<Suspense>`: `src/proxy.ts` only makes the session available, it does not protect anything.
 
-The API still verifies Cognito tokens, so it rejects Clerk's. Until that changes, run it with `AUTH_MODE=local_bypass`, where every user shares one set of events.
+For local/dev integration, set the API to `AUTH_MODE=clerk`, provide the matching
+`CLERK_ISSUER` and `CLERK_JWT_AUDIENCE`, and keep Clerk's token bridge enabled.
+Production AWS deployments remain `AUTH_MODE=cognito`; do not use
+`AUTH_MODE=local_bypass` outside local development.
 
 ## API types
 
@@ -86,7 +89,8 @@ Render queries with `QueryView` (`src/shared/ui/query-view.tsx`), which covers l
 
 The Clerk and TanStack Query providers are in `src/app/providers/providers.tsx`, which the root layout uses. The cache is emptied when the user signs out or changes. Wrap new sections that use queries in `OwnerProvider`, as `src/app/events/layout.tsx` does: it supplies the user's ID for the query keys.
 
-When the API accepts Clerk tokens, give the token to `setAccessTokenSource`.
+The query provider supplies Clerk's in-memory `getToken()` result to
+`setAccessTokenSource`; tokens are never persisted in browser storage.
 
 ## Linting
 

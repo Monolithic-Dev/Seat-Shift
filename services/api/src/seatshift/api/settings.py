@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Stage = Literal["local", "dev", "prod"]
-AuthMode = Literal["cognito", "local_bypass"]
+AuthMode = Literal["cognito", "clerk", "local_bypass"]
 
 
 class Settings(BaseSettings):
@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     auth_mode: AuthMode = "cognito"
     cognito_user_pool_id: str | None = None
     cognito_client_id: str | None = None
+    clerk_issuer: str | None = None
+    clerk_jwt_audience: str | None = None
 
     dynamodb_table_name: str | None = None
     # A DynamoDB Local address. Never set for the real service.
