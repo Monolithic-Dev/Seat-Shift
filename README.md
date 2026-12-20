@@ -228,13 +228,13 @@ flowchart LR
 
 | Gate | Required evidence | Current state |
 |---|---|---|
-| Domain correctness | Unit and boundary tests | Partial core evidence present |
+| Domain correctness | Unit and boundary tests | Passed locally and in CI |
 | Solver correctness | CP-SAT status plus independent verifier | Present for current core |
 | Evaluation integrity | Frozen seed, dev/held-out split, raw output | Present in `eval/results` |
-| API contract | Generated client and contract tests | Pending API implementation |
-| Persistence integrity | Conditional race, idempotency, stale revision tests | Pending DynamoDB adapter |
-| Security | Auth, owner isolation, secret scan, dependency review | Pending full application |
-| UX accessibility | Keyboard journey at 390/768/1440 and browser evidence | Pending frontend |
+| API contract | Generated client and contract tests | Passed locally and in CI |
+| Persistence integrity | Conditional race, idempotency, stale revision tests | Local adapters and DynamoDB contract tests passed |
+| Security | Auth, owner isolation, secret scan, dependency review | Local checks and CI passed; live cloud IAM remains pending |
+| UX accessibility | Keyboard journey at 390/768/1440 and browser evidence | Browser matrix and axe checks passed in CI |
 | Cloud readiness | Image digest, protected smoke, logs, cost and rollback evidence | Pending AWS implementation |
 
 ### Non-functional targets
