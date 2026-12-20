@@ -91,9 +91,7 @@ def test_six_seat_sample_gives_both_trade_offs() -> None:
 
 def test_frontier_uses_documented_bounded_move_budgets() -> None:
     baseline = parse_snapshot(json.loads(FIXTURE_PATH.read_text(encoding="utf-8")))
-    post_change = apply_changes(
-        baseline, [ArrivalChange(CanonicalGuest("G6", "Guest 6", True))]
-    )
+    post_change = apply_changes(baseline, [ArrivalChange(CanonicalGuest("G6", "Guest 6", True))])
     old = {item.guest_id: item.seat_id for item in baseline.assignments}
 
     runs = find_repairs(post_change, old, deadline_seconds=8.0)
