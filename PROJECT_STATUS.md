@@ -17,7 +17,7 @@
 
 ## Pending External Blockers (Before Live Demo)
 
-1. Install **AWS SAM CLI** and refresh valid AWS credentials (`aws sts get-caller-identity --region ap-south-1`).
+1. Install **AWS SAM CLI** and configure valid AWS credentials. Verified 20 December 2026: AWS CLI `2.36.25` is installed, but `sam` is unavailable and `aws sts get-caller-identity --region ap-south-1` returns `NoCredentials`.
 2. Confirm `<= $12` AWS billing budget alert, then run `docker build` + `sam deploy` (`infra/sam/README.md`).
 3. Execute live `eval/cloud_latency.py --api-url <ApiUrl>` and live DynamoDB/S3/CloudWatch smoke checks (`INT01`–`INT04`).
 4. Optional **Task 25 (P1):** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — deferred until P0 live demo passes.
@@ -26,6 +26,6 @@
 
 ## Current repository audit
 
-The repository is at **P0 local integration closeout**: backend routes, local and DynamoDB/S3 adapters, solver bridge, generated API types, event workspace, hall editor, simulation, guest wishes, and CI configuration are present. Backend evidence is strong (`158` tests, Ruff, and strict mypy passed on 20 December 2026); GitHub CI also passed the frontend lint, typecheck, test, and production build jobs on the audit commit.
+The repository is at **P0 local integration closeout**: backend routes, local and DynamoDB/S3 adapters, solver bridge, generated API types, event workspace, hall editor, simulation, guest wishes, and CI configuration are present. Backend evidence is strong (`161` tests passed locally after the Role A frontier merge, with Ruff and strict mypy passing); GitHub CI also passed API, frontend lint/typecheck/tests/build, browser journeys, and axe accessibility checks.
 
 The following are not proven by repository code alone: live Cognito/API Gateway/Lambda behavior, real AWS DynamoDB/S3 permissions, latency/cost at the advertised cap, authenticated browser journeys with real Clerk/Cognito credentials, signed-out playback, rollback, and final release evidence. Do not mark P0 release complete until `INT01`–`INT04` have real artifacts.
