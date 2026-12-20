@@ -70,3 +70,29 @@ class DynamoSolveAdapter:
         if item is None:
             return None
         return SolveResultDTO.model_validate(json.loads(item["resultJson"]["S"]))
+
+    def get_idempotency(
+        self, owner_id: str, event_id: str, idempotency_key: str
+    ) -> tuple[str, str] | None:
+        item = self._client.get_item(
+            TableName=self._table_name,
+            Key={"PK": {"S": owner_id}, "SK": {"S": solve_idem_sk(event_id, idempotency_key)}},
+            ConsistentRead=True,
+        ).get("Item")
+        if item is None:
+            return None
+        return item["solveId"]["S"], item["inputHash"]["S"]
+
+    def put_idempotency(
+        self, owner_id: str, event_id: str, idempotency_key: str, solve_id: str, input_hash: str
+    ) -> None:
+        self._client.put_item(
+            TableName=self._table_name,
+            Item={
+                "PK": {"S": owner_id},
+                "SK": {"S": solve_idem_sk(event_id, idempotency_key)},
+                "solveId": {"S": solve_id},
+                "inputHash": {"S": input_hash},
+            },
+            ConditionExpression="attribute_not_exists(PK)",
+        )
