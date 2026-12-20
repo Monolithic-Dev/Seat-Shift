@@ -67,6 +67,7 @@ from seatshift.domain.rules import (
 )
 from seatshift.ports.clock import ClockPort, SystemClock, format_iso_utc
 from seatshift.ports.repository import EventDetailRecord, RepositoryPort, RevisionRecord
+from seatshift.ports.solve_store import SolveStorePort
 from seatshift.ports.solver import SolverPort, SolverRun, VerifiedCandidate
 
 _MESSAGES = {
@@ -195,6 +196,7 @@ class SolveService:
         clock: ClockPort | None = None,
         ttl_seconds: int = 900,
         deadline_seconds: float = 8.0,
+        solve_store: SolveStorePort | None = None,
     ) -> None:
         self._repo = repo
         self._solver = solver
@@ -202,6 +204,7 @@ class SolveService:
         self._clock: ClockPort = clock if clock is not None else SystemClock()
         self._ttl_seconds = ttl_seconds
         self._deadline_seconds = deadline_seconds
+        self._solve_store = solve_store
         self._lock = RLock()
         self._solves: dict[tuple[str, str, str], SolveResultDTO] = {}
         self._idem: dict[tuple[str, str, str], tuple[str, str]] = {}
@@ -342,6 +345,13 @@ class SolveService:
                 self._solves[(owner_id, event_id, solve_id)] = result
                 if idempotency_key is not None:
                     self._idem[(owner_id, event_id, idempotency_key)] = (solve_id, input_hash)
+            if self._solve_store is not None:
+                self._solve_store.put_solve(
+                    owner_id,
+                    event_id,
+                    result,
+                    int(self._clock.now().timestamp()) + self._ttl_seconds,
+                )
             return result, 200
         finally:
             with self._lock:
@@ -350,6 +360,8 @@ class SolveService:
     def get_solve(self, owner_id: str, event_id: str, solve_id: str) -> SolveResultDTO:
         with self._lock:
             result = self._solves.get((owner_id, event_id, solve_id))
+        if result is None and self._solve_store is not None:
+            result = self._solve_store.get_solve(owner_id, event_id, solve_id)
         if result is None:
             raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Solve result not found.")
         event_detail = self._repo.get_event(owner_id, event_id)
