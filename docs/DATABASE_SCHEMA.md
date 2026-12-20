@@ -259,7 +259,7 @@ Measured with every guest, seat and table slot filled. A request may be 200 KiB 
 
 ## 8. Known gaps
 
-1. **Solve idempotency records are not yet durable.** Completed solve results and options are now persisted through `DynamoSolveAdapter` for polling after a Lambda restart; the in-process idempotency map still needs a durable record if replay across a restart is required.
+1. **DynamoDB solve results and idempotency records are durable.** Completed solve results/options and the solve idempotency mapping are persisted through `DynamoSolveAdapter` for restart-safe polling and replay. Local development intentionally remains process-local.
 2. **The code differs from the [planned design](general/02_TECHNICAL_ARCHITECTURE.md).**
 
 | Topic | Plan | Code |

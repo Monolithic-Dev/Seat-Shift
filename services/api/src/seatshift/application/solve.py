@@ -278,6 +278,12 @@ class SolveService:
         with self._lock:
             if idempotency_key is not None:
                 idem_lookup = self._idem.get((owner_id, event_id, idempotency_key))
+                if idem_lookup is None and self._solve_store is not None:
+                    idem_lookup = self._solve_store.get_idempotency(
+                        owner_id, event_id, idempotency_key
+                    )
+                    if idem_lookup is not None:
+                        self._idem[(owner_id, event_id, idempotency_key)] = idem_lookup
                 if idem_lookup is not None:
                     prev_solve_id, prev_hash = idem_lookup
                     if prev_hash != input_hash:
@@ -352,6 +358,10 @@ class SolveService:
                     result,
                     int(self._clock.now().timestamp()) + self._ttl_seconds,
                 )
+                if idempotency_key is not None:
+                    self._solve_store.put_idempotency(
+                        owner_id, event_id, idempotency_key, solve_id, input_hash
+                    )
             return result, 200
         finally:
             with self._lock:
