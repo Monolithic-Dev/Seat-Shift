@@ -6,6 +6,10 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/shared/ui/button-styles";
 
 /** Sign-in buttons, or a way into the dashboard once signed in. */
 export function AuthActions() {
+  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    return <SignedOutActions />;
+  }
+
   return (
     <div className="flex flex-wrap gap-3">
       {/* Most visitors are signed out, so they never see a placeholder. */}
@@ -37,6 +41,17 @@ function SignedOutActions() {
 }
 
 export function AccountMenu() {
+  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    return (
+      <Link
+        href="/sign-in"
+        className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium hover:bg-ink/8"
+      >
+        Sign in
+      </Link>
+    );
+  }
+
   return (
     <Suspense>
       <Show when="signed-out">
