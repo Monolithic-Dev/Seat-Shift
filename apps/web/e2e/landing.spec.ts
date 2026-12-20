@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("public landing page", () => {
@@ -26,5 +27,18 @@ test.describe("public landing page", () => {
     await expect(guestLink).toBeVisible();
     await guestLink.click();
     await expect(page).toHaveURL(/#room$/);
+  });
+
+  test("has no serious automated accessibility violations", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/");
+
+    const lightResults = await new AxeBuilder({ page }).analyze();
+    expect(lightResults.violations).toEqual([]);
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    const darkResults = await new AxeBuilder({ page }).analyze();
+    expect(darkResults.violations).toEqual([]);
   });
 });
