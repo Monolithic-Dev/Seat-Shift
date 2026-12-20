@@ -263,7 +263,7 @@
             "$ref": "#/$defs/Table"
           },
           "maxItems": 30,
-          "minItems": 1
+          "minItems": 0
         },
         "seats": {
           "type": "array",
@@ -271,7 +271,7 @@
             "$ref": "#/$defs/Seat"
           },
           "maxItems": 200,
-          "minItems": 1
+          "minItems": 0
         },
         "rules": {
           "type": "array",

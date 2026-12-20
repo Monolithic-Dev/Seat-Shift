@@ -1,0 +1,63 @@
+{
+  "layoutVersion": 1,
+  "hall": {
+    "name": "Garden hall",
+    "width": 12,
+    "depth": 9,
+    "height": 4,
+    "environment": { "temperature": "NEUTRAL", "noise": "MODERATE" }
+  },
+  "tables": [
+    {
+      "tableId": "A",
+      "shape": "ROUND",
+      "category": "VIP",
+      "placement": { "x": -2.5, "y": 0, "z": 1, "rotationY": 0, "width": 1.5, "height": 0.75, "depth": 1.5 },
+      "environment": { "temperature": "WARM" }
+    },
+    {
+      "tableId": "B",
+      "shape": "RECTANGLE",
+      "category": "STANDARD",
+      "placement": { "x": 2.5, "y": 0, "z": 1, "rotationY": 90, "width": 1.8, "height": 0.75, "depth": 0.9 },
+      "environment": {}
+    }
+  ],
+  "seats": [
+    { "seatId": "A1", "x": 0, "z": -1.025, "rotationY": 0, "environment": { "draught": "LOW" } },
+    { "seatId": "A2", "x": 0.888, "z": 0.513, "rotationY": 240, "environment": {} },
+    { "seatId": "A3", "x": -0.888, "z": 0.513, "rotationY": 120, "environment": {} },
+    { "seatId": "B1", "x": -0.6, "z": 0.725, "rotationY": 180, "environment": {} },
+    { "seatId": "B2", "x": 0, "z": 0.725, "rotationY": 180, "environment": {} },
+    { "seatId": "B3", "x": 0.6, "z": 0.725, "rotationY": 180, "environment": {} }
+  ],
+  "structures": [
+    {
+      "structureId": "stage",
+      "type": "STAGE",
+      "label": "Main stage",
+      "placement": { "x": 0, "y": 0, "z": -3.5, "rotationY": 0, "width": 5, "height": 0.4, "depth": 1.8 }
+    }
+  ],
+  "services": [
+    {
+      "serviceId": "buffet-1",
+      "type": "BUFFET",
+      "label": "Buffet",
+      "placement": { "x": 4.8, "y": 0, "z": 3.5, "rotationY": 0, "width": 2, "height": 0.9, "depth": 0.8 },
+      "capacity": 40,
+      "open": true,
+      "accessible": true,
+      "access": "PUBLIC"
+    }
+  ],
+  "zones": [
+    {
+      "zoneId": "quiet-corner",
+      "label": "Quiet corner",
+      "placement": { "x": -4, "y": 0, "z": 2.5, "rotationY": 0, "width": 4, "height": 0.01, "depth": 4 },
+      "access": "PUBLIC",
+      "environment": { "noise": "QUIET", "stageView": "POOR" }
+    }
+  ]
+}

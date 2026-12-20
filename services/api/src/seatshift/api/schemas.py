@@ -7,10 +7,38 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from seatshift.api.errors import Issue
+from seatshift.domain.event_info import MAX_DESCRIPTION, MAX_EXPECTED_GUESTS, EventType
+from seatshift.domain.layout import (
+    MAX_HALL_HEIGHT,
+    MAX_HALL_SIDE,
+    MAX_SERVICE_CAPACITY,
+    MAX_SERVICES,
+    MAX_STRUCTURES,
+    MAX_ZONES,
+    MIN_HALL_HEIGHT,
+    MIN_HALL_SIDE,
+    MIN_SIZE,
+    Access,
+    Level,
+    Noise,
+    ServiceType,
+    StageView,
+    StructureType,
+    TableCategory,
+    TableShape,
+    Temperature,
+)
+from seatshift.domain.rules import MAX_SEATS, MAX_TABLES
 
 IdStr = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
 Sha256Hex = Annotated[str, Field(min_length=64, max_length=64, pattern=r"^[a-f0-9]{64}$")]
 DateTimeStr = Annotated[str, Field(min_length=1, max_length=64)]
+LabelStr = Annotated[str, Field(min_length=1, max_length=80)]
+DateStr = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+TimeStr = Annotated[str, Field(pattern=r"^\d{2}:\d{2}$")]
+# Metres from the centre of the hall, or from the centre of a seat's table.
+OffsetMetres = Annotated[float, Field(ge=-MAX_HALL_SIDE, le=MAX_HALL_SIDE)]
+Degrees = Annotated[float, Field(ge=-360, le=360)]
 
 
 class StrictModel(BaseModel):
@@ -72,10 +100,98 @@ class SnapshotDTO(StrictModel):
     schemaVersion: Literal[1]
     title: str = Field(min_length=1, max_length=120)
     guests: list[GuestDTO] = Field(min_length=0, max_length=200)
-    tables: list[TableDTO] = Field(min_length=1, max_length=30)
-    seats: list[SeatDTO] = Field(min_length=1, max_length=200)
+    tables: list[TableDTO] = Field(min_length=0, max_length=30)
+    seats: list[SeatDTO] = Field(min_length=0, max_length=200)
     rules: list[RuleDTO] = Field(min_length=0, max_length=500)
     assignments: list[AssignmentDTO] = Field(min_length=0, max_length=200)
+
+
+class EventInfoDTO(StrictModel):
+    description: str = Field(max_length=MAX_DESCRIPTION)
+    eventType: EventType
+    eventDate: DateStr | None
+    startTime: TimeStr | None
+    endTime: TimeStr | None
+    expectedGuests: int | None = Field(ge=1, le=MAX_EXPECTED_GUESTS)
+    templateId: IdStr | None
+
+
+class EnvironmentDTO(StrictModel):
+    temperature: Temperature | None = None
+    draught: Level | None = None
+    noise: Noise | None = None
+    stageView: StageView | None = None
+    crowd: Level | None = None
+
+
+class PlacementDTO(StrictModel):
+    x: OffsetMetres
+    y: float = Field(ge=0, le=MAX_HALL_HEIGHT)
+    z: OffsetMetres
+    rotationY: Degrees
+    width: float = Field(ge=MIN_SIZE, le=MAX_HALL_SIDE)
+    height: float = Field(ge=MIN_SIZE, le=MAX_HALL_HEIGHT)
+    depth: float = Field(ge=MIN_SIZE, le=MAX_HALL_SIDE)
+
+
+class HallDTO(StrictModel):
+    name: LabelStr
+    width: float = Field(ge=MIN_HALL_SIDE, le=MAX_HALL_SIDE)
+    depth: float = Field(ge=MIN_HALL_SIDE, le=MAX_HALL_SIDE)
+    height: float = Field(ge=MIN_HALL_HEIGHT, le=MAX_HALL_HEIGHT)
+    environment: EnvironmentDTO
+
+
+class TableLayoutDTO(StrictModel):
+    tableId: IdStr
+    shape: TableShape
+    category: TableCategory
+    placement: PlacementDTO
+    environment: EnvironmentDTO
+
+
+class SeatLayoutDTO(StrictModel):
+    seatId: IdStr
+    x: OffsetMetres
+    z: OffsetMetres
+    rotationY: Degrees
+    environment: EnvironmentDTO
+
+
+class StructureDTO(StrictModel):
+    structureId: IdStr
+    type: StructureType
+    label: LabelStr
+    placement: PlacementDTO
+
+
+class ServiceDTO(StrictModel):
+    serviceId: IdStr
+    type: ServiceType
+    label: LabelStr
+    placement: PlacementDTO
+    capacity: int | None = Field(ge=1, le=MAX_SERVICE_CAPACITY)
+    open: bool
+    accessible: bool
+    access: Access
+
+
+class ZoneDTO(StrictModel):
+    zoneId: IdStr
+    label: LabelStr
+    placement: PlacementDTO
+    access: Access
+    environment: EnvironmentDTO
+
+
+class VenueLayoutDTO(StrictModel):
+    layoutVersion: Literal[1]
+    hall: HallDTO
+    tables: list[TableLayoutDTO] = Field(max_length=MAX_TABLES)
+    seats: list[SeatLayoutDTO] = Field(max_length=MAX_SEATS)
+    structures: list[StructureDTO] = Field(max_length=MAX_STRUCTURES)
+    services: list[ServiceDTO] = Field(max_length=MAX_SERVICES)
+    zones: list[ZoneDTO] = Field(max_length=MAX_ZONES)
 
 
 class ChangeArrivalDTO(StrictModel):
@@ -134,11 +250,17 @@ ChangeDTO = (
 
 class CreateEventDTO(StrictModel):
     snapshot: SnapshotDTO
+    info: EventInfoDTO | None = None
+    layout: VenueLayoutDTO | None = None
 
 
 class UpdateDraftDTO(StrictModel):
+    """Omitted info or layout keep their saved values."""
+
     expectedDraftVersion: int = Field(ge=0, le=1_000_000)
     snapshot: SnapshotDTO
+    info: EventInfoDTO | None = None
+    layout: VenueLayoutDTO | None = None
 
 
 class PublishDTO(StrictModel):
@@ -163,12 +285,14 @@ class EventSummaryDTO(StrictModel):
     headRevision: int = Field(ge=0, le=1_000_000)
     draftVersion: int = Field(ge=0, le=1_000_000)
     updatedAt: DateTimeStr
+    info: EventInfoDTO
 
 
 class EventDetailDTO(StrictModel):
     event: EventSummaryDTO
     snapshot: SnapshotDTO
     snapshotHash: Sha256Hex
+    layout: VenueLayoutDTO | None
 
 
 class EventPageDTO(StrictModel):
@@ -193,6 +317,7 @@ class RevisionPageDTO(StrictModel):
 class RevisionDetailDTO(StrictModel):
     revision: RevisionSummaryDTO
     snapshot: SnapshotDTO
+    layout: VenueLayoutDTO | None
 
 
 class MoveDTO(StrictModel):

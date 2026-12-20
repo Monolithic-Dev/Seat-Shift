@@ -68,6 +68,16 @@ def test_dto_required_fields_match_openapi_components() -> None:
         "Seat": schemas.SeatDTO,
         "Assignment": schemas.AssignmentDTO,
         "Snapshot": schemas.SnapshotDTO,
+        "EventInfo": schemas.EventInfoDTO,
+        "Environment": schemas.EnvironmentDTO,
+        "Placement": schemas.PlacementDTO,
+        "Hall": schemas.HallDTO,
+        "TableLayout": schemas.TableLayoutDTO,
+        "SeatLayout": schemas.SeatLayoutDTO,
+        "Structure": schemas.StructureDTO,
+        "Service": schemas.ServiceDTO,
+        "Zone": schemas.ZoneDTO,
+        "VenueLayout": schemas.VenueLayoutDTO,
         "CreateEvent": schemas.CreateEventDTO,
         "UpdateDraft": schemas.UpdateDraftDTO,
         "Publish": schemas.PublishDTO,
@@ -93,7 +103,7 @@ def test_dto_required_fields_match_openapi_components() -> None:
     }
     for name, model in mapping.items():
         schema_json = model.model_json_schema()
-        expected_required = set(components[name]["required"])
+        expected_required = set(components[name].get("required", []))
         actual_required = set(schema_json.get("required", []))
         assert actual_required == expected_required, (
             f"{name}: {actual_required} != {expected_required}"

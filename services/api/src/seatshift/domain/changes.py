@@ -99,6 +99,10 @@ def _duplicate_ids(items: Sequence[str], code: str) -> list[str]:
 def validate_snapshot(snapshot: EventSnapshot) -> tuple[str, ...]:
     """Check cross-entity invariants and return deterministic issue code strings."""
     issues: list[str] = []
+    if not snapshot.tables:
+        issues.append("NO_TABLES")
+    if not snapshot.seats:
+        issues.append("NO_SEATS")
     issues.extend(_duplicate_ids([g.guest_id for g in snapshot.guests], "DUPLICATE_GUEST"))
     issues.extend(_duplicate_ids([t.table_id for t in snapshot.tables], "DUPLICATE_TABLE"))
     issues.extend(_duplicate_ids([s.seat_id for s in snapshot.seats], "DUPLICATE_SEAT"))

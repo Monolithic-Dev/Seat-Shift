@@ -9,6 +9,7 @@ from seatshift.api.schemas import (
     RevisionSummaryDTO,
     SnapshotDTO,
 )
+from seatshift.application.events import to_layout_dto
 from seatshift.ports.repository import RepositoryPort, RevisionRecord
 
 
@@ -60,4 +61,5 @@ class RevisionService:
         return RevisionDetailDTO(
             revision=_to_summary(rev),
             snapshot=SnapshotDTO.model_validate(rev.snapshot.to_canonical_dict()),
+            layout=to_layout_dto(rev.layout),
         )

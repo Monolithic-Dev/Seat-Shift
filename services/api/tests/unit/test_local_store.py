@@ -11,6 +11,7 @@ import pytest
 from seatshift.adapters.local_store import LocalStore
 from seatshift.api.errors import ErrorCode, SeatShiftError
 from seatshift.domain.canonical import EventSnapshot, parse_snapshot, state_hash
+from seatshift.domain.event_info import EventInfo
 from seatshift.ports.clock import FixedClock
 
 FIXTURE_PATH = Path(__file__).resolve().parents[1] / "fixtures" / "six_seat_sample.json"
@@ -51,13 +52,25 @@ def test_update_draft_cas_and_publish_baseline_atomicity() -> None:
     created, _ = store.create_event("OWNER#alice", snap, idempotency_key=None)
 
     updated = store.update_draft(
-        "OWNER#alice", created.event_id, expected_draft_version=1, snapshot=snap
+        "OWNER#alice",
+        created.event_id,
+        expected_draft_version=1,
+        snapshot=snap,
+        info=EventInfo(),
+        layout=None,
     )
     assert updated.event.draft_version == 2
     assert updated.snapshot_hash == state_hash(snap)
 
     with pytest.raises(SeatShiftError) as stale:
-        store.update_draft("OWNER#alice", created.event_id, expected_draft_version=1, snapshot=snap)
+        store.update_draft(
+            "OWNER#alice",
+            created.event_id,
+            expected_draft_version=1,
+            snapshot=snap,
+            info=EventInfo(),
+            layout=None,
+        )
     assert stale.value.code == ErrorCode.STALE_REVISION
 
     published = store.publish_baseline(

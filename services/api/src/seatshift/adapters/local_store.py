@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import RLock
 
+from seatshift.adapters.paging import newest_events_page
 from seatshift.api.errors import ErrorCode, SeatShiftError
 from seatshift.domain.canonical import EventSnapshot, state_hash
 from seatshift.domain.changes import validate_snapshot
+from seatshift.domain.event_info import EventInfo
+from seatshift.domain.layout import VenueLayout, content_hash
 from seatshift.ports.clock import ClockPort, SystemClock, format_iso_utc
 from seatshift.ports.repository import EventDetailRecord, EventRecord, RevisionRecord
 
@@ -19,7 +22,10 @@ class _StoredEvent:
     record: EventRecord
     draft: EventSnapshot
     draft_hash: str
+    layout: VenueLayout | None
     revisions: dict[int, RevisionRecord]
+    # Keyed by the revision that published each layout.
+    layouts: dict[int, VenueLayout]
 
 
 class LocalStore:
@@ -41,20 +47,23 @@ class LocalStore:
         owner_id: str,
         snapshot: EventSnapshot,
         *,
+        info: EventInfo | None = None,
+        layout: VenueLayout | None = None,
         idempotency_key: str | None = None,
     ) -> tuple[EventRecord, bool]:
-        snap_hash = state_hash(snapshot)
+        info = info or EventInfo()
+        request_hash = content_hash(snapshot, info, layout)
         with self._lock:
             if idempotency_key is not None:
                 idem_key = (owner_id, idempotency_key)
                 existing = self._create_idem.get(idem_key)
                 if existing is not None:
                     existing_event_id, existing_hash = existing
-                    if existing_hash != snap_hash:
+                    if existing_hash != request_hash:
                         raise SeatShiftError(
                             ErrorCode.IDEMPOTENCY_MISMATCH,
                             409,
-                            "Idempotency key already used with a different snapshot.",
+                            "Idempotency key already used with a different request.",
                         )
                     return self._events[(owner_id, existing_event_id)].record, True
 
@@ -67,16 +76,19 @@ class LocalStore:
                 head_revision=0,
                 draft_version=1,
                 updated_at=now,
+                info=info,
             )
             self._events[(owner_id, event_id)] = _StoredEvent(
                 owner_id=owner_id,
                 record=record,
                 draft=snapshot,
-                draft_hash=snap_hash,
+                draft_hash=state_hash(snapshot),
+                layout=layout,
                 revisions={},
+                layouts={},
             )
             if idempotency_key is not None:
-                self._create_idem[(owner_id, idempotency_key)] = (event_id, snap_hash)
+                self._create_idem[(owner_id, idempotency_key)] = (event_id, request_hash)
             return record, False
 
     def list_events(
@@ -87,21 +99,12 @@ class LocalStore:
         cursor: str | None = None,
     ) -> tuple[list[EventRecord], str | None]:
         with self._lock:
-            items = [
+            records = [
                 stored.record
-                for (item_owner, _), stored in sorted(self._events.items())
+                for (item_owner, _), stored in self._events.items()
                 if item_owner == owner_id and stored.record.status != "DELETING"
             ]
-            items.sort(key=lambda r: (r.updated_at, r.event_id), reverse=True)
-            start = 0
-            if cursor is not None:
-                for idx, item in enumerate(items):
-                    if item.event_id == cursor:
-                        start = idx + 1
-                        break
-            page = items[start : start + limit]
-            next_cursor = page[-1].event_id if start + limit < len(items) and page else None
-            return page, next_cursor
+            return newest_events_page(records, limit=limit, cursor=cursor)
 
     def get_event(self, owner_id: str, event_id: str) -> EventDetailRecord | None:
         with self._lock:
@@ -112,6 +115,7 @@ class LocalStore:
                 event=stored.record,
                 snapshot=stored.draft,
                 snapshot_hash=stored.draft_hash,
+                layout=stored.layout,
             )
 
     def update_draft(
@@ -121,6 +125,8 @@ class LocalStore:
         *,
         expected_draft_version: int,
         snapshot: EventSnapshot,
+        info: EventInfo,
+        layout: VenueLayout | None,
     ) -> EventDetailRecord:
         with self._lock:
             stored = self._events.get((owner_id, event_id))
@@ -138,18 +144,19 @@ class LocalStore:
             snap_hash = state_hash(snapshot)
             stored.draft = snapshot
             stored.draft_hash = snap_hash
-            stored.record = EventRecord(
-                event_id=stored.record.event_id,
+            stored.layout = layout
+            stored.record = replace(
+                stored.record,
                 title=snapshot.title,
-                status=stored.record.status,
-                head_revision=stored.record.head_revision,
                 draft_version=stored.record.draft_version + 1,
                 updated_at=now,
+                info=info,
             )
             return EventDetailRecord(
                 event=stored.record,
                 snapshot=stored.draft,
                 snapshot_hash=stored.draft_hash,
+                layout=stored.layout,
             )
 
     def publish_baseline(
@@ -173,6 +180,7 @@ class LocalStore:
                         event=stored.record,
                         snapshot=stored.draft,
                         snapshot_hash=stored.draft_hash,
+                        layout=stored.layout,
                     )
             if stored.record.head_revision >= 1:
                 raise SeatShiftError(
@@ -204,12 +212,12 @@ class LocalStore:
                 snapshot=stored.draft,
             )
             stored.revisions[1] = rev1
-            stored.record = EventRecord(
-                event_id=stored.record.event_id,
-                title=stored.record.title,
+            if stored.layout is not None:
+                stored.layouts[1] = stored.layout
+            stored.record = replace(
+                stored.record,
                 status="PUBLISHED",
                 head_revision=1,
-                draft_version=stored.record.draft_version,
                 updated_at=now,
             )
             if idempotency_key is not None:
@@ -218,6 +226,7 @@ class LocalStore:
                 event=stored.record,
                 snapshot=stored.draft,
                 snapshot_hash=stored.draft_hash,
+                layout=stored.layout,
             )
 
     def list_revisions(
@@ -254,7 +263,12 @@ class LocalStore:
             stored = self._events.get((owner_id, event_id))
             if stored is None:
                 return None
-            return stored.revisions.get(revision)
+            found = stored.revisions.get(revision)
+            if found is None:
+                return None
+            # Repairs keep the hall as it was, so use the last one published.
+            published = max((r for r in stored.layouts if r <= revision), default=None)
+            return found if published is None else replace(found, layout=stored.layouts[published])
 
     def consume_solve_quota(
         self,
@@ -328,17 +342,22 @@ class LocalStore:
                 snapshot=snapshot,
             )
             stored.revisions[new_rev_num] = rev
-            stored.record = EventRecord(
-                event_id=stored.record.event_id,
+            stored.record = replace(
+                stored.record,
                 title=snapshot.title,
                 status="PUBLISHED",
                 head_revision=new_rev_num,
-                draft_version=stored.record.draft_version,
                 updated_at=now,
             )
             if idempotency_key is not None:
                 self._commit_idem[(owner_id, event_id, idempotency_key)] = (rev, candidate_id)
             return rev, False
+
+    def find_commit(
+        self, owner_id: str, event_id: str, idempotency_key: str
+    ) -> tuple[RevisionRecord, str] | None:
+        with self._lock:
+            return self._commit_idem.get((owner_id, event_id, idempotency_key))
 
     def mark_deleting(self, owner_id: str, event_id: str) -> str:
         with self._lock:
@@ -346,12 +365,9 @@ class LocalStore:
             if stored is None:
                 raise SeatShiftError(ErrorCode.NOT_FOUND, 404, "Event not found.")
             now = format_iso_utc(self._clock.now())
-            stored.record = EventRecord(
-                event_id=stored.record.event_id,
-                title=stored.record.title,
+            stored.record = replace(
+                stored.record,
                 status="DELETING",
-                head_revision=stored.record.head_revision,
-                draft_version=stored.record.draft_version,
                 updated_at=now,
             )
             return "DELETING"

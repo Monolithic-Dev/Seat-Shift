@@ -46,6 +46,8 @@ async def create_event(
     detail, replayed = service.create_event(
         principal.owner_id,
         body.snapshot,
+        info_dto=body.info,
+        layout_dto=body.layout,
         idempotency_key=idempotency_key,
     )
     if replayed:
@@ -84,6 +86,8 @@ async def update_draft(
         event_id,
         expected_draft_version=body.expectedDraftVersion,
         snapshot_dto=body.snapshot,
+        info_dto=body.info,
+        layout_dto=body.layout,
     )
 
 

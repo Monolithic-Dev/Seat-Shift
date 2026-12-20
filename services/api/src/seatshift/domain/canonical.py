@@ -125,10 +125,11 @@ class EventSnapshot:
         validate_nfc_text(self.title, field_name="title", min_len=1, max_len=120)
         if len(self.guests) > MAX_GUESTS:
             raise ValueError(f"guests cannot exceed {MAX_GUESTS}.")
-        if not (1 <= len(self.tables) <= MAX_TABLES):
-            raise ValueError(f"tables count must be between 1 and {MAX_TABLES}.")
-        if not (1 <= len(self.seats) <= MAX_SEATS):
-            raise ValueError(f"seats count must be between 1 and {MAX_SEATS}.")
+        # A draft may start as an empty hall. Publishing requires tables and seats.
+        if len(self.tables) > MAX_TABLES:
+            raise ValueError(f"tables cannot exceed {MAX_TABLES}.")
+        if len(self.seats) > MAX_SEATS:
+            raise ValueError(f"seats cannot exceed {MAX_SEATS}.")
         if len(self.rules) > MAX_RULES:
             raise ValueError(f"rules cannot exceed {MAX_RULES}.")
         if len(self.assignments) > MAX_GUESTS:

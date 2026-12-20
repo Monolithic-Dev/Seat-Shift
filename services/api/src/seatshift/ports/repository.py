@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from seatshift.domain.canonical import EventSnapshot
+from seatshift.domain.event_info import EventInfo
+from seatshift.domain.layout import VenueLayout
 
 EventStatus = Literal["DRAFT", "PUBLISHED", "DELETING"]
 
@@ -18,6 +20,7 @@ class EventRecord:
     head_revision: int
     draft_version: int
     updated_at: str
+    info: EventInfo = field(default_factory=EventInfo)
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +28,7 @@ class EventDetailRecord:
     event: EventRecord
     snapshot: EventSnapshot
     snapshot_hash: str
+    layout: VenueLayout | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +40,8 @@ class RevisionRecord:
     moved_count: int
     penalty: int
     snapshot: EventSnapshot
+    # Only `get_revision` loads the layout; lists leave it out.
+    layout: VenueLayout | None = None
 
 
 class RepositoryPort(Protocol):
@@ -46,6 +52,8 @@ class RepositoryPort(Protocol):
         owner_id: str,
         snapshot: EventSnapshot,
         *,
+        info: EventInfo | None = None,
+        layout: VenueLayout | None = None,
         idempotency_key: str | None = None,
     ) -> tuple[EventRecord, bool]: ...
 
@@ -66,6 +74,8 @@ class RepositoryPort(Protocol):
         *,
         expected_draft_version: int,
         snapshot: EventSnapshot,
+        info: EventInfo,
+        layout: VenueLayout | None,
     ) -> EventDetailRecord: ...
 
     def publish_baseline(
