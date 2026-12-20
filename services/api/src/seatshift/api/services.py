@@ -6,6 +6,7 @@ import boto3
 from fastapi import FastAPI
 
 from seatshift.adapters.dynamodb.repository import DynamoRepository, create_table_if_missing
+from seatshift.adapters.dynamodb.solve import DynamoSolveAdapter
 from seatshift.adapters.local_store import LocalStore
 from seatshift.adapters.s3_exports import S3ExportsAdapter
 from seatshift.adapters.solver_bridge import SolverBridge
@@ -34,11 +35,18 @@ def attach_services(app: FastAPI, settings: Settings) -> None:
         )
         app.state.export_service = ExportService(repo=repo, storage=storage)
 
+    solve_store = None
+    if settings.dynamodb_table_name is not None:
+        solve_store = DynamoSolveAdapter(
+            client=boto3.client("dynamodb", region_name=settings.aws_region),
+            table_name=settings.dynamodb_table_name,
+        )
     solves = SolveService(
         repo=repo,
         solver=SolverBridge(),
         quota=QuotaService(repo),
         deadline_seconds=settings.solver_deadline_seconds,
+        solve_store=solve_store,
     )
     app.state.event_service = EventService(repo)
     app.state.revision_service = RevisionService(repo)

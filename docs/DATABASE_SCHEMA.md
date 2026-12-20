@@ -259,7 +259,7 @@ Measured with every guest, seat and table slot filled. A request may be 200 KiB 
 
 ## 8. Known gaps
 
-1. **Solve results are not saved to the database.** The solve and option records are defined, but [`solve.py`](../services/api/src/seatshift/application/solve.py) keeps results in memory and never uses that adapter.
+1. **Solve idempotency records are not yet durable.** Completed solve results and options are now persisted through `DynamoSolveAdapter` for polling after a Lambda restart; the in-process idempotency map still needs a durable record if replay across a restart is required.
 2. **The code differs from the [planned design](general/02_TECHNICAL_ARCHITECTURE.md).**
 
 | Topic | Plan | Code |
