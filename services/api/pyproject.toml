@@ -53,8 +53,8 @@ warn_unused_ignores = true
 module = ["ortools.*", "boto3.*", "botocore.*", "mangum.*", "yaml.*"]
 ignore_missing_imports = true
 
-# Temporary: Role A owns solver/cp_sat.py (pre-existing LinearExpr vs int mismatch at line 120).
-# Remove this override when Role A's A02-A07 alignment PR lands.
+# Legacy evaluation-only solver retained for historical comparisons. The production
+# API path is solver/repair.py and is checked by the normal strict-mypy target.
 [[tool.mypy.overrides]]
 module = ["seatshift.solver.cp_sat"]
 ignore_errors = true
