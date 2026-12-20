@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import boto3
 from botocore.config import Config
 from fastapi import FastAPI
@@ -44,7 +46,7 @@ def attach_services(app: FastAPI, settings: Settings) -> None:
     solve_store = None
     if settings.dynamodb_table_name is not None:
         solve_store = DynamoSolveAdapter(
-            client=boto3.client("dynamodb", region_name=settings.aws_region),
+            client=_build_dynamodb_client(settings),
             table_name=settings.dynamodb_table_name,
         )
     solves = SolveService(
@@ -66,12 +68,17 @@ def _build_repository(settings: Settings) -> RepositoryPort | None:
     if table_name is None:
         # Memory is lost on restart, so a deployed API must not fall back to it.
         return LocalStore() if settings.stage == "local" else None
+    client = _build_dynamodb_client(settings)
+    if settings.dynamodb_endpoint_url is not None:
+        create_table_if_missing(client, table_name)
+    return DynamoRepository(client=client, table_name=table_name)
+
+
+def _build_dynamodb_client(settings: Settings) -> Any:
+    """Build one consistently configured DynamoDB client for all adapters."""
     if settings.dynamodb_endpoint_url is None:
-        return DynamoRepository(
-            client=boto3.client("dynamodb", region_name=settings.aws_region),
-            table_name=table_name,
-        )
-    client = boto3.client(
+        return boto3.client("dynamodb", region_name=settings.aws_region)
+    return boto3.client(
         "dynamodb",
         region_name=settings.aws_region,
         endpoint_url=settings.dynamodb_endpoint_url,
@@ -79,5 +86,3 @@ def _build_repository(settings: Settings) -> RepositoryPort | None:
         aws_access_key_id="local",
         aws_secret_access_key="local",
     )
-    create_table_if_missing(client, table_name)
-    return DynamoRepository(client=client, table_name=table_name)
