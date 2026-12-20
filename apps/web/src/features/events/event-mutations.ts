@@ -6,6 +6,7 @@ import type {
   CreateEventDTO,
   DeleteResultDTO,
   EventDetailDTO,
+  EventSummaryDTO,
   PublishDTO,
   UpdateDraftDTO,
 } from "@/lib/api/generated";
@@ -78,24 +79,31 @@ export function saveDraftMutation(ownerId: string, eventId: string) {
   return mutationOptions({
     mutationKey: [...eventKeys.event(ownerId, eventId), "save-draft"],
     mutationFn: (input: UpdateDraftDTO) => saveDraft(eventId, input),
-    onMutate: async ({ snapshot }, { client }) => {
+    onMutate: async ({ snapshot, info, layout }, { client }) => {
       await Promise.all([
         client.cancelQueries({ queryKey: detailKey }),
         client.cancelQueries({ queryKey: eventKeys.lists(ownerId) }),
       ]);
       const previousDetail = client.getQueryData(detailKey);
       const previousSummary = findListedEvent(client, ownerId, eventId);
-      const { title } = snapshot;
+      // Left-out details and halls keep their saved values.
+      const edit = (event: EventSummaryDTO): EventSummaryDTO => ({
+        ...event,
+        title: snapshot.title,
+        info: info ?? event.info,
+      });
 
       client.setQueryData(
         detailKey,
         (detail) =>
-          detail && { ...detail, snapshot, event: { ...detail.event, title } },
+          detail && {
+            ...detail,
+            snapshot,
+            layout: layout ?? detail.layout,
+            event: edit(detail.event),
+          },
       );
-      updateListedEvent(client, ownerId, eventId, (event) => ({
-        ...event,
-        title,
-      }));
+      updateListedEvent(client, ownerId, eventId, edit);
       return { previousDetail, previousSummary };
     },
     onSuccess: (detail, _input, _previous, { client }) =>

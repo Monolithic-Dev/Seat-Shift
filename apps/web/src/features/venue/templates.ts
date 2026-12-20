@@ -351,7 +351,8 @@ function planCorporate(guests: number): Blueprint {
     pitchZ: 3.4,
     front: 5,
     back: 4.5,
-    sides: 2,
+    // Leaves the emergency exits free.
+    sides: 3.5,
   });
   const { width } = room;
   return {

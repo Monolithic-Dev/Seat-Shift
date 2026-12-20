@@ -1,76 +1,37 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect } from "react";
 import {
   BoxGeometry,
-  CanvasTexture,
-  Color,
   CylinderGeometry,
-  Euler,
   MathUtils,
-  Matrix4,
   NeutralToneMapping,
-  Quaternion,
-  SRGBColorSpace,
-  Vector3,
-  type BufferGeometry,
-  type InstancedMesh,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { SHAPES } from "@/features/landing/venue-models";
 import type { Theme } from "@/features/theme/theme";
 import type {
+  EnvironmentDTO,
   HallDTO,
-  PlacementDTO,
   SnapshotDTO,
   StructureType,
   VenueLayoutDTO,
 } from "@/lib/api/generated";
 
+import { CONDITION_COLOR, describeSeats, type Condition } from "./conditions";
+import { isSame, type ObjectKind, type Selection } from "./plan";
+import { Guests } from "./scene-guests";
+import { COLORS, Instances, Label, type Palette, type Press } from "./scene-parts";
+import {
+  dragSelection,
+  DropTarget,
+  SelectionTools,
+  useFloorDrag,
+  type SceneEditor,
+} from "./scene-tools";
 import { placeSeats } from "./table-seats";
-
-const COLORS = {
-  light: {
-    floor: "#dfe9e5",
-    wall: "#b9cbc4",
-    cloth: "#ffffff",
-    vip: "#f6dcae",
-    chair: "#b98a5c",
-    accessible: "#2f7dc0",
-    guest: "#3f9a80",
-    head: "#f0d3ae",
-    fixture: "#8ba39a",
-    danceFloor: "#c9a77c",
-    service: "#e29a4c",
-    zone: "#0f5b4a",
-    label: "#ffffff",
-    labelText: "#10261f",
-    sky: 2.1,
-    sun: 2.2,
-  },
-  dark: {
-    floor: "#24423a",
-    wall: "#35584d",
-    cloth: "#e4d8c4",
-    vip: "#e8b96d",
-    chair: "#80603f",
-    accessible: "#5aa7e6",
-    guest: "#4fb094",
-    head: "#d9b88f",
-    fixture: "#5d7a70",
-    danceFloor: "#8a6a45",
-    service: "#d08a42",
-    zone: "#9fe0cb",
-    label: "#10211b",
-    labelText: "#ebf4f0",
-    sky: 1.7,
-    sun: 1.5,
-  },
-} satisfies Record<Theme, Record<string, string | number>>;
-
-type Palette = (typeof COLORS)[Theme];
 
 /** One metre in every direction and standing on the floor. Placements stretch them. */
 const UNIT_BOX = new BoxGeometry().translate(0, 0.5, 0);
@@ -81,60 +42,183 @@ const CHAIR_SEAT = 0.5;
 
 const FIELD_OF_VIEW = 35;
 
-type HallSceneProps = {
+/** Change `id` to bring the whole hall back into view. */
+export type CameraView = { from: "side" | "above"; id: number };
+
+export type HallSceneProps = {
   layout: VenueLayoutDTO;
   snapshot: SnapshotDTO;
   theme: Theme;
+  view: CameraView;
+  selected?: Selection | null;
+  onSelect: (selection: Selection | null) => void;
+  /** Leave out for a hall that can only be looked at. */
+  editor?: SceneEditor;
+  /** Colours the floor and the chairs by one condition. */
+  condition?: Condition | null;
+  /** Chairs and guests to point out, by their IDs. */
+  seatMarks?: Map<string, string>;
+  guestMarks?: Map<string, string>;
 };
 
-/** The saved hall, to look around in. Units are metres. */
-export default function HallScene({ layout, snapshot, theme }: HallSceneProps) {
-  const palette = COLORS[theme];
+/** The hall in 3D. Units are metres. */
+export default function HallScene(props: HallSceneProps) {
   return (
     <Canvas
       shadows="percentage"
       dpr={[1, 1.75]}
-      // Nothing moves by itself, so draw only when the view or the hall changes.
+      // Draw only when the view or the hall changes.
       frameloop="demand"
       camera={{ fov: FIELD_OF_VIEW, near: 0.5, far: 600 }}
       gl={{ antialias: true, alpha: true }}
       onCreated={({ gl }) => {
         gl.toneMapping = NeutralToneMapping;
       }}
+      onPointerMissed={() => props.onSelect(null)}
     >
-      <CameraControls hall={layout.hall} />
-      <Lights hall={layout.hall} palette={palette} />
-      <Hall hall={layout.hall} palette={palette} />
-      <Objects layout={layout} palette={palette} />
-      <Seating layout={layout} snapshot={snapshot} palette={palette} />
-      <Labels layout={layout} snapshot={snapshot} palette={palette} />
+      <Room {...props} />
     </Canvas>
   );
 }
 
+function Room({
+  layout,
+  snapshot,
+  theme,
+  view,
+  selected = null,
+  onSelect,
+  editor,
+  condition = null,
+  seatMarks,
+  guestMarks,
+}: HallSceneProps) {
+  const palette = COLORS[theme];
+  const startDrag = useFloorDrag();
+
+  function press(ref: Selection, event: ThreeEvent<PointerEvent>) {
+    onSelect(ref);
+    const drag = editor && dragSelection({ layout, snapshot }, ref, editor);
+    if (drag) startDrag(event, drag);
+  }
+
+  /** The first press on a chair picks its table, and the next one the chair. */
+  function pressSeat(seatId: string, event: ThreeEvent<PointerEvent>) {
+    const tableOf = (id: string) =>
+      snapshot.seats.find((seat) => seat.seatId === id)?.tableId;
+    const tableId = tableOf(seatId);
+    const isOpen =
+      (selected?.kind === "table" && selected.id === tableId) ||
+      (selected?.kind === "seat" && tableOf(selected.id) === tableId);
+    press(
+      isOpen || !tableId ? { kind: "seat", id: seatId } : { kind: "table", id: tableId },
+      event,
+    );
+  }
+
+  const tableHeight = new Map(layout.tables.map((t) => [t.tableId, t.placement.y]));
+  const seats = placeSeats(layout, snapshot.seats).map((seat) => ({
+    ...seat,
+    y: tableHeight.get(seat.tableId) ?? 0,
+  }));
+  const seatById = new Map(seats.map((seat) => [seat.seatId, seat]));
+  const guests = snapshot.assignments.flatMap(({ guestId, seatId }) => {
+    const seat = seatById.get(seatId);
+    if (!seat) return [];
+    const { x, y, z, rotationY } = seat;
+    return { guestId, seatId, place: { x, y: y + CHAIR_SEAT, z, rotationY } };
+  });
+  const comfort = condition ? describeSeats(layout, snapshot) : null;
+  const entrance = layout.structures.find(({ type }) => type === "ENTRANCE")?.placement;
+  const { hall } = layout;
+
+  return (
+    <>
+      <CameraControls hall={hall} view={view} />
+      <Lights hall={hall} palette={palette} />
+      <Hall hall={hall} palette={palette} condition={condition} />
+      <Zones
+        layout={layout}
+        palette={palette}
+        condition={condition}
+        selected={selected}
+        onSelect={onSelect}
+        onPress={press}
+      />
+      <Objects layout={layout} palette={palette} onPress={press} />
+      <Instances
+        geometry={CHAIR}
+        color={palette.chair}
+        colors={seats.map(({ seatId, accessible, usable }) => {
+          const value = condition && comfort?.get(seatId)?.environment[condition];
+          if (seatMarks?.has(seatId)) return seatMarks.get(seatId)!;
+          if (value) return CONDITION_COLOR[value];
+          if (!usable) return palette.closed;
+          return accessible ? palette.accessible : palette.chair;
+        })}
+        places={seats}
+        onPress={(i, event) => pressSeat(seats[i].seatId, event)}
+      />
+      <Guests
+        guests={guests}
+        palette={palette}
+        marks={guestMarks}
+        door={{ x: entrance?.x ?? 0, z: entrance?.z ?? hall.depth / 2 }}
+        onPress={(i, event) => pressSeat(guests[i].seatId, event)}
+      />
+      <Labels layout={layout} snapshot={snapshot} palette={palette} showZones={condition !== null} />
+      <SelectionTools
+        layout={layout}
+        snapshot={snapshot}
+        selected={selected}
+        editor={editor}
+        palette={palette}
+      />
+      {editor && <DropTarget editor={editor} />}
+    </>
+  );
+}
+
 /** Starts with the whole hall in view. Drag to turn, scroll to zoom. */
-function CameraControls({ hall: { width, depth } }: { hall: HallDTO }) {
+function CameraControls({ hall, view }: { hall: HallDTO; view: CameraView }) {
   const camera = useThree((three) => three.camera);
   const canvas = useThree((three) => three.gl.domElement);
   const invalidate = useThree((three) => three.invalidate);
-  const aspect = useThree((three) => three.size.width / three.size.height);
+  const get = useThree((three) => three.get);
+  const set = useThree((three) => three.set);
 
   useEffect(() => {
-    const halfView = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
-    const distance =
-      Math.hypot(width, depth) / 2 / (halfView * Math.min(1.1, aspect));
-    camera.position.set(0.28, 0.75, 0.75).setLength(distance);
-
     const controls = new OrbitControls(camera, canvas);
     controls.minDistance = 3;
-    controls.maxDistance = distance * 2;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    // Moving sideways slides along the floor.
+    controls.screenSpacePanning = false;
     const redraw = () => invalidate();
     controls.addEventListener("change", redraw);
-    controls.update();
-    redraw();
+    set({ controls });
     return () => controls.dispose();
-  }, [camera, canvas, invalidate, aspect, width, depth]);
+  }, [camera, canvas, invalidate, set]);
+
+  useEffect(() => {
+    // Read once: resizing the hall must not move the camera away from the handle.
+    const { size } = get();
+    const controls = get().controls as OrbitControls | null;
+    if (!controls) return;
+    const halfView = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+    const aspect = size.width / size.height;
+    const distance =
+      view.from === "side"
+        ? Math.hypot(hall.width, hall.depth) / 2 / (halfView * Math.min(1.1, aspect))
+        : (Math.max(hall.depth, hall.width / aspect) / 2 / halfView) * 1.15;
+    controls.maxDistance = Math.max(60, distance * 2.5);
+    controls.target.set(0, 0, 0);
+    // Straight down has no "up", so lean a little.
+    const [x, y, z] = view.from === "side" ? [0.28, 0.75, 0.75] : [0, 1, 0.001];
+    camera.position.set(x, y, z).setLength(distance);
+    controls.update();
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, get, invalidate, view]);
 
   return null;
 }
@@ -155,6 +239,8 @@ function Lights({ hall: { width, depth }, palette }: PartProps) {
         shadow-normalBias={0.05}
       >
         <orthographicCamera
+          // A new camera for a new size: its box is only read when it is made.
+          key={Math.ceil(reach)}
           attach="shadow-camera"
           args={[-reach, reach, reach, -reach, 0.1, reach * 4]}
         />
@@ -164,18 +250,30 @@ function Lights({ hall: { width, depth }, palette }: PartProps) {
 }
 
 const WALL = 0.2;
-/** Low enough to look over. The real height is in the details. */
+/** Low enough to look over. The real height is in the settings. */
 const WALL_HEIGHT = 0.5;
 
-function Hall({ hall: { width, depth }, palette }: PartProps) {
+const colorOf = (environment: EnvironmentDTO, condition: Condition | null) => {
+  const value = condition && environment[condition];
+  return value ? CONDITION_COLOR[value] : null;
+};
+
+function Hall({
+  hall: { width, depth, environment },
+  palette,
+  condition,
+}: PartProps & { condition: Condition | null }) {
   const outside = { y: 0, height: WALL_HEIGHT, rotationY: 0 };
   const side = { ...outside, z: 0, width: WALL, depth: depth + WALL * 2 };
   const end = { ...outside, x: 0, width, depth: WALL };
   return (
     <>
-      <mesh position-y={-0.05} receiveShadow>
-        <boxGeometry args={[width, 0.1, depth]} />
-        <meshStandardMaterial color={palette.floor} roughness={0.9} />
+      <mesh position-y={-0.05} scale={[width, 0.1, depth]} receiveShadow>
+        <boxGeometry />
+        <meshStandardMaterial
+          color={colorOf(environment, condition) ?? palette.floor}
+          roughness={0.9}
+        />
       </mesh>
       <Instances
         geometry={UNIT_BOX}
@@ -191,49 +289,89 @@ function Hall({ hall: { width, depth }, palette }: PartProps) {
   );
 }
 
+type PressObject = (ref: Selection, event: ThreeEvent<PointerEvent>) => void;
+
 type LayoutProps = { layout: VenueLayoutDTO; palette: Palette };
 
-function Objects({ layout, palette }: LayoutProps) {
-  const { tables, structures, services, zones } = layout;
-  const solid = structures.filter(({ type }) => type !== "DANCE_FLOOR");
-  const tops = tables.filter(({ shape }) => shape !== "ROW");
+type ZonesProps = LayoutProps & {
+  condition: Condition | null;
+  selected: Selection | null;
+  onSelect: (selection: Selection) => void;
+  onPress: PressObject;
+};
+
+function Zones({ layout, palette, condition, selected, onSelect, onPress }: ZonesProps) {
+  // The smallest area decides, so it lies on top.
+  const zones = [...layout.zones].sort(
+    (a, b) =>
+      b.placement.width * b.placement.depth - a.placement.width * a.placement.depth,
+  );
+  return zones.map(({ zoneId, placement, environment }, i) => {
+    const color = colorOf(environment, condition);
+    const ref = { kind: "zone" as const, id: zoneId };
+    const isSelected = isSame(selected, ref);
+    if (condition && !color && !isSelected) return null;
+    return (
+      <mesh
+        key={zoneId}
+        position={[placement.x, 0.01 + i * 0.004, placement.z]}
+        rotation={[-Math.PI / 2, 0, MathUtils.degToRad(placement.rotationY)]}
+        scale={[placement.width, placement.depth, 1]}
+        // Areas cover most of the floor. Until one is selected, dragging over it
+        // turns the camera.
+        onClick={(event) => {
+          event.stopPropagation();
+          if (event.delta <= 3) onSelect(ref);
+        }}
+        onPointerDown={(event) => {
+          if (!isSelected || event.button !== 0) return;
+          event.stopPropagation();
+          onPress(ref, event);
+        }}
+      >
+        <planeGeometry />
+        <meshBasicMaterial
+          color={color ?? palette.zone}
+          transparent
+          opacity={color ? 0.85 : isSelected ? 0.25 : 0.1}
+          depthWrite={false}
+        />
+      </mesh>
+    );
+  });
+}
+
+function Objects({ layout, palette, onPress }: LayoutProps & { onPress: PressObject }) {
+  const { tables, structures, services } = layout;
+  const pressIn =
+    (kind: ObjectKind, ids: string[]): Press =>
+    (i, event) =>
+      onPress({ kind, id: ids[i] }, event);
+  const isFlat = (type: StructureType) => type === "DANCE_FLOOR" || type === "WALKWAY";
+
   return (
     <>
-      {zones.map(({ zoneId, placement }, i) => (
-        <mesh
-          key={zoneId}
-          // Zones may overlap, so each lies a little above the last.
-          position={[placement.x, 0.01 + i * 0.004, placement.z]}
-          rotation={[-Math.PI / 2, 0, MathUtils.degToRad(placement.rotationY)]}
-        >
-          <planeGeometry args={[placement.width, placement.depth]} />
-          <meshBasicMaterial
-            color={palette.zone}
-            transparent
-            opacity={0.1}
-            depthWrite={false}
+      {[true, false].map((flat) => {
+        const group = structures.filter(({ type }) => isFlat(type) === flat);
+        return (
+          <Instances
+            key={String(flat)}
+            geometry={UNIT_BOX}
+            color={flat ? palette.danceFloor : palette.fixture}
+            places={group.map(({ placement }) => placement)}
+            onPress={pressIn("structure", group.map((item) => item.structureId))}
           />
-        </mesh>
-      ))}
-      <Instances
-        geometry={UNIT_BOX}
-        color={palette.danceFloor}
-        places={placementsOf(
-          structures.filter(({ type }) => type === "DANCE_FLOOR"),
-        )}
-      />
-      <Instances
-        geometry={UNIT_BOX}
-        color={palette.fixture}
-        places={placementsOf(solid)}
-      />
+        );
+      })}
       <Instances
         geometry={UNIT_BOX}
         color={palette.service}
-        places={placementsOf(services)}
+        colors={services.map(({ open }) => (open ? palette.service : palette.closed))}
+        places={services.map(({ placement }) => placement)}
+        onPress={pressIn("service", services.map((item) => item.serviceId))}
       />
       {(["ROUND", "RECTANGLE"] as const).map((shape) => {
-        const group = tops.filter((table) => table.shape === shape);
+        const group = tables.filter((table) => table.shape === shape);
         return (
           <Instances
             key={shape}
@@ -242,100 +380,12 @@ function Objects({ layout, palette }: LayoutProps) {
             colors={group.map(({ category }) =>
               category === "VIP" ? palette.vip : palette.cloth,
             )}
-            places={placementsOf(group)}
+            places={group.map(({ placement }) => placement)}
+            onPress={pressIn("table", group.map((item) => item.tableId))}
           />
         );
       })}
     </>
-  );
-}
-
-const placementsOf = (objects: { placement: PlacementDTO }[]) =>
-  objects.map(({ placement }) => placement);
-
-type SeatingProps = LayoutProps & { snapshot: SnapshotDTO };
-
-function Seating({ layout, snapshot, palette }: SeatingProps) {
-  const tables = new Map(
-    layout.tables.map((t) => [t.tableId, t.placement.y]),
-  );
-  const seats = placeSeats(layout, snapshot.seats).map((seat) => ({
-    ...seat,
-    y: tables.get(seat.tableId) ?? 0,
-  }));
-  const taken = new Set(snapshot.assignments.map(({ seatId }) => seatId));
-  const guests = seats
-    .filter(({ seatId }) => taken.has(seatId))
-    .map((seat) => ({ ...seat, y: seat.y + CHAIR_SEAT }));
-  return (
-    <>
-      <Instances
-        geometry={CHAIR}
-        color={palette.chair}
-        colors={seats.map(({ accessible }) =>
-          accessible ? palette.accessible : palette.chair,
-        )}
-        places={seats}
-      />
-      <Instances geometry={SHAPES.body} color={palette.guest} places={guests} />
-      <Instances geometry={SHAPES.head} color={palette.head} places={guests} />
-    </>
-  );
-}
-
-type Place = { x: number; y: number; z: number; rotationY: number } & Partial<
-  Pick<PlacementDTO, "width" | "height" | "depth">
->;
-
-type InstancesProps = {
-  geometry: BufferGeometry;
-  color: string;
-  /** One for each place, when they differ. */
-  colors?: string[];
-  places: Place[];
-};
-
-/** Draws one shape in many places at once, which keeps 200 seats fast. */
-function Instances({ geometry, color, colors, places }: InstancesProps) {
-  const mesh = useRef<InstancedMesh>(null);
-  const invalidate = useThree((three) => three.invalidate);
-
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const matrix = new Matrix4();
-    places.forEach((place, i) => {
-      const { x, y, z, rotationY, width = 1, height = 1, depth = 1 } = place;
-      matrix.compose(
-        new Vector3(x, y, z),
-        new Quaternion().setFromEuler(
-          new Euler(0, MathUtils.degToRad(rotationY), 0),
-        ),
-        new Vector3(width, height, depth),
-      );
-      mesh.current?.setMatrixAt(i, matrix);
-      mesh.current?.setColorAt(i, new Color(colors?.[i] ?? color));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) {
-      mesh.current.instanceColor.needsUpdate = true;
-    }
-    mesh.current.computeBoundingSphere();
-    invalidate();
-  });
-
-  if (places.length === 0) return null;
-  return (
-    <instancedMesh
-      // The number of instances is fixed when the mesh is made.
-      key={places.length}
-      ref={mesh}
-      args={[geometry, undefined, places.length]}
-      castShadow
-      receiveShadow
-      dispose={null}
-    >
-      <meshStandardMaterial roughness={0.75} />
-    </instancedMesh>
   );
 }
 
@@ -344,11 +394,13 @@ const SHORT_LABEL: Partial<Record<StructureType, string>> = {
   EMERGENCY_EXIT: "Exit",
 };
 
-function Labels({ layout, snapshot, palette }: SeatingProps) {
+type LabelsProps = LayoutProps & { snapshot: SnapshotDTO; showZones: boolean };
+
+function Labels({ layout, snapshot, palette, showZones }: LabelsProps) {
   const names = new Map(snapshot.tables.map((t) => [t.tableId, t.label]));
   const items = [
     ...layout.tables.map(({ tableId, shape, placement }) => ({
-      id: tableId,
+      id: `table ${tableId}`,
       text: names.get(tableId) ?? tableId,
       size: 0.42,
       placement,
@@ -356,18 +408,25 @@ function Labels({ layout, snapshot, palette }: SeatingProps) {
       lift: shape === "ROW" ? 1 : 0.5,
     })),
     ...layout.structures.map(({ structureId, type, label, placement }) => ({
-      id: structureId,
+      id: `structure ${structureId}`,
       text: SHORT_LABEL[type] ?? label,
       size: 0.6,
       placement,
       lift: 0.6,
     })),
-    ...layout.services.map(({ serviceId, label, placement }) => ({
-      id: serviceId,
-      text: label,
+    ...layout.services.map(({ serviceId, label, open, placement }) => ({
+      id: `service ${serviceId}`,
+      text: open ? label : `${label} (closed)`,
       size: 0.6,
       placement,
       lift: 0.6,
+    })),
+    ...(showZones ? layout.zones : []).map(({ zoneId, label, placement }) => ({
+      id: `zone ${zoneId}`,
+      text: label,
+      size: 0.6,
+      placement,
+      lift: 2,
     })),
   ];
   return items.map(({ id, text, size, placement: { x, y, z, height }, lift }) => (
@@ -379,50 +438,4 @@ function Labels({ layout, snapshot, palette }: SeatingProps) {
       palette={palette}
     />
   ));
-}
-
-type LabelProps = {
-  text: string;
-  /** Height in metres. */
-  size: number;
-  position: [number, number, number];
-  palette: Palette;
-};
-
-function Label({ text, size, position, palette }: LabelProps) {
-  const { texture, aspect } = useMemo(
-    () => drawLabel(text, palette.label, palette.labelText),
-    [text, palette],
-  );
-  useEffect(() => () => texture.dispose(), [texture]);
-  return (
-    <sprite position={position} scale={[size * aspect, size, 1]}>
-      <spriteMaterial map={texture} toneMapped={false} />
-    </sprite>
-  );
-}
-
-const LABEL_HEIGHT = 64;
-
-function drawLabel(text: string, background: string, color: string) {
-  const font = `600 36px system-ui, sans-serif`;
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.font = font;
-    canvas.width = Math.ceil(context.measureText(text).width) + LABEL_HEIGHT;
-    canvas.height = LABEL_HEIGHT;
-    context.fillStyle = background;
-    context.roundRect(0, 0, canvas.width, LABEL_HEIGHT, LABEL_HEIGHT / 2);
-    context.fill();
-    // Resizing a canvas clears its font.
-    context.font = font;
-    context.fillStyle = color;
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(text, canvas.width / 2, LABEL_HEIGHT / 2 + 2);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return { texture, aspect: canvas.width / canvas.height };
 }

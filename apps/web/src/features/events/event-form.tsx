@@ -17,6 +17,7 @@ import {
 } from "@/features/venue/templates";
 import { withIdempotencyKey, type Idempotent } from "@/lib/api/client";
 import type { CreateEventDTO, EventType } from "@/lib/api/generated";
+import { cleanText } from "@/shared/text";
 import { PRIMARY_BUTTON } from "@/shared/ui/button-styles";
 import { getErrorCopy } from "@/shared/ui/error-copy";
 
@@ -229,14 +230,6 @@ function toCreateEvent(form: FormData): CreateEventDTO {
     },
     layout,
   };
-}
-
-/** The API refuses control characters, which pasted text and forms can contain. */
-function cleanText(text: string): string {
-  return text
-    .normalize("NFC")
-    .replace(/\r\n?/g, "\n")
-    .replace(/[^\P{Cc}\n]/gu, " ");
 }
 
 /**

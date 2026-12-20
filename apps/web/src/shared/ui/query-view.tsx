@@ -17,6 +17,8 @@ type QueryViewProps<T> = {
   empty: ReactNode;
   /** Defaults to an empty array. */
   isEmpty?: (data: T) => boolean;
+  /** Mentions how fresh the data is only when something is wrong. */
+  quiet?: boolean;
   children: (data: T) => ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function QueryView<T>({
   loading,
   empty,
   isEmpty,
+  quiet = false,
   children,
 }: QueryViewProps<T>) {
   const state = getQueryViewState(query, isEmpty);
@@ -49,7 +52,9 @@ export function QueryView<T>({
     case "ready":
       return (
         <div>
-          <FreshnessNote freshness={state.freshness} onRefresh={refetch} />
+          {(!quiet || isProblem(state.freshness)) && (
+            <FreshnessNote freshness={state.freshness} onRefresh={refetch} />
+          )}
           {state.kind === "empty" ? empty : children(state.data)}
         </div>
       );
@@ -89,15 +94,17 @@ const FRESHNESS_TEXT: Record<Freshness, string> = {
   offline: "You are offline. Showing the last loaded data.",
 };
 
+const isProblem = (freshness: Freshness) =>
+  freshness === "refresh-failed" || freshness === "offline";
+
 type FreshnessNoteProps = { freshness: Freshness; onRefresh: () => void };
 
 function FreshnessNote({ freshness, onRefresh }: FreshnessNoteProps) {
   const canRefresh = freshness === "stale" || freshness === "refresh-failed";
-  // Screen readers hear about problems, not every routine refetch.
-  const isProblem = freshness === "refresh-failed" || freshness === "offline";
   return (
     <div className="mb-3 flex min-h-8 items-center gap-3 text-sm">
-      <p aria-live={isProblem ? "polite" : "off"}>
+      {/* Screen readers hear about problems, not every routine refetch. */}
+      <p aria-live={isProblem(freshness) ? "polite" : "off"}>
         {FRESHNESS_TEXT[freshness]}
       </p>
       {canRefresh && (
