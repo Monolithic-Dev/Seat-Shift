@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter @seatshift/web dev",
-    "dev:api": "uv run --project services/api uvicorn seatshift.api.main:app --reload --reload-dir services/api/src --port 8000",
+    "dev:db": "docker compose up -d --wait dynamodb",
+    "dev:api": "pnpm dev:db && AUTH_MODE=local_bypass DYNAMODB_ENDPOINT_URL=http://localhost:8001 DYNAMODB_TABLE_NAME=seatshift-local uv run --project services/api uvicorn seatshift.api.main:app --reload --reload-dir services/api/src --port 8000",
     "build": "pnpm --filter @seatshift/web build",
     "lint": "pnpm --filter @seatshift/web lint",
     "typecheck": "pnpm --filter @seatshift/web typecheck",

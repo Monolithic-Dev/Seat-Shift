@@ -1,0 +1,21 @@
+# Local development only. `pnpm dev:api` starts this.
+name: seatshift
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.1
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data
+    # The image's own user cannot write to a new volume.
+    user: root
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - dynamodb-data:/data
+    healthcheck:
+      # Any HTTP answer means it is up. Unsigned requests get a 400.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8000"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  dynamodb-data:

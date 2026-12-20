@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     cognito_client_id: str | None = None
 
     dynamodb_table_name: str | None = None
+    # A DynamoDB Local address. Never set for the real service.
+    dynamodb_endpoint_url: str | None = None
     export_bucket_name: str | None = None
     cors_origins: str = "http://localhost:3000"
 
@@ -54,6 +56,15 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "AUTH_MODE=local_bypass is strictly forbidden outside local runtime."
                 )
+        return self
+
+    @model_validator(mode="after")
+    def _keep_local_database_local(self) -> Settings:
+        if self.dynamodb_endpoint_url:
+            if self.stage != "local":
+                raise ValueError("DYNAMODB_ENDPOINT_URL is only for STAGE=local.")
+            if not self.dynamodb_table_name:
+                raise ValueError("DYNAMODB_ENDPOINT_URL needs DYNAMODB_TABLE_NAME.")
         return self
 
     @property

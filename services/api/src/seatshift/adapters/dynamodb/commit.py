@@ -8,9 +8,11 @@ from typing import Any
 from botocore.exceptions import ClientError
 
 from seatshift.adapters.dynamodb.events import audit_sk, head_sk, rev_sk
+from seatshift.adapters.dynamodb.revisions import decode_revision
 from seatshift.api.errors import ErrorCode, SeatShiftError
 from seatshift.domain.canonical import EventSnapshot, state_hash
 from seatshift.ports.clock import ClockPort, SystemClock, format_iso_utc
+from seatshift.ports.repository import RevisionRecord
 
 
 def commit_idem_sk(event_id: str, idem_key: str) -> str:
@@ -118,7 +120,7 @@ class DynamoCommitAdapter:
         self._table_name = table_name
         self._clock: ClockPort = clock if clock is not None else SystemClock()
 
-    def commit(
+    def commit_revision(
         self,
         owner_id: str,
         event_id: str,
@@ -129,33 +131,73 @@ class DynamoCommitAdapter:
         penalty: int,
         candidate_id: str,
         idempotency_key: str | None = None,
-    ) -> int:
-        new_rev = expected_revision + 1
-        now = format_iso_utc(self._clock.now())
+    ) -> tuple[RevisionRecord, bool]:
+        revision = RevisionRecord(
+            revision=expected_revision + 1,
+            parent_revision=expected_revision,
+            created_at=format_iso_utc(self._clock.now()),
+            snapshot_hash=state_hash(snapshot),
+            moved_count=moved_count,
+            penalty=penalty,
+            snapshot=snapshot,
+        )
         tx_items = build_commit_tx_items(
             table_name=self._table_name,
             owner_id=owner_id,
             event_id=event_id,
             expected_revision=expected_revision,
-            new_revision=new_rev,
+            new_revision=revision.revision,
             snapshot=snapshot,
             moved_count=moved_count,
             penalty=penalty,
             candidate_id=candidate_id,
-            now=now,
+            now=revision.created_at,
             idempotency_key=idempotency_key,
         )
         try:
             self._client.transact_write_items(TransactItems=tx_items)
-            return new_rev
+            return revision, False
         except ClientError as exc:
             err_code = exc.response.get("Error", {}).get("Code", "")
-            if err_code == "TransactionCanceledException":
+            if err_code != "TransactionCanceledException":
+                raise SeatShiftError(
+                    ErrorCode.DEPENDENCY_UNAVAILABLE, 503, "Commit transaction failed."
+                ) from exc
+            previous = (
+                self.find_commit(owner_id, event_id, idempotency_key) if idempotency_key else None
+            )
+            if previous is None:
                 raise SeatShiftError(
                     ErrorCode.STALE_REVISION,
                     409,
                     "Revision conflict while committing candidate.",
                 ) from exc
-            raise SeatShiftError(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, 503, "Commit transaction failed."
-            ) from exc
+            saved, saved_candidate_id = previous
+            if saved_candidate_id != candidate_id:
+                raise SeatShiftError(
+                    ErrorCode.IDEMPOTENCY_MISMATCH,
+                    409,
+                    "Idempotency key already used with a different candidate.",
+                ) from exc
+            return saved, True
+
+    def find_commit(
+        self, owner_id: str, event_id: str, idempotency_key: str
+    ) -> tuple[RevisionRecord, str] | None:
+        """Return the revision an earlier request with this key saved, and its candidate."""
+        receipt = self._client.get_item(
+            TableName=self._table_name,
+            Key={"PK": {"S": owner_id}, "SK": {"S": commit_idem_sk(event_id, idempotency_key)}},
+            ConsistentRead=True,
+        ).get("Item")
+        if receipt is None:
+            return None
+        saved = self._client.get_item(
+            TableName=self._table_name,
+            Key={
+                "PK": {"S": owner_id},
+                "SK": {"S": rev_sk(event_id, int(receipt["revision"]["N"]))},
+            },
+            ConsistentRead=True,
+        )["Item"]
+        return decode_revision(saved), str(receipt["candidateId"]["S"])

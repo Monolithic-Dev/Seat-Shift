@@ -17,6 +17,7 @@ from seatshift.api.lifecycle_routes import router as lifecycle_router
 from seatshift.api.limits import PayloadLimitMiddleware
 from seatshift.api.repair_routes import router as repair_router
 from seatshift.api.revision_routes import router as revisions_router
+from seatshift.api.services import attach_services
 from seatshift.api.settings import Settings
 
 # Documents bearer auth in OpenAPI and adds Swagger's Authorize button. It never
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=_camel_case_operation_id,
     )
     app.state.settings = cfg
+    attach_services(app, cfg)
 
     app.add_middleware(
         PayloadLimitMiddleware,

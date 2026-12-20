@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from seatshift.adapters.local_store import LocalStore
 from seatshift.api.errors import ErrorCode, SeatShiftError
 from seatshift.api.schemas import CommitResultDTO, RevisionSummaryDTO
 from seatshift.application.solve import SolveService
 from seatshift.domain.canonical import EventSnapshot, parse_snapshot
 from seatshift.ports.clock import ClockPort, SystemClock
+from seatshift.ports.repository import RepositoryPort
 
 
 class CommitService:
@@ -16,7 +16,7 @@ class CommitService:
     def __init__(
         self,
         *,
-        repo: LocalStore,
+        repo: RepositoryPort,
         solves: SolveService,
         clock: ClockPort | None = None,
     ) -> None:
@@ -36,7 +36,7 @@ class CommitService:
     ) -> CommitResultDTO:
         # Check idempotent replay before checking solve expiration (since revision already moved).
         if idempotency_key is not None:
-            replayed_entry = self._repo._commit_idem.get((owner_id, event_id, idempotency_key))
+            replayed_entry = self._repo.find_commit(owner_id, event_id, idempotency_key)
             if replayed_entry is not None:
                 prev_rev, prev_cid = replayed_entry
                 if prev_cid != candidate_id:

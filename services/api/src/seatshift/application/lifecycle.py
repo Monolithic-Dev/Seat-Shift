@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import hashlib
 
-from seatshift.adapters.local_store import LocalStore
 from seatshift.api.errors import ErrorCode, SeatShiftError
 from seatshift.api.schemas import DeleteResultDTO
+from seatshift.ports.repository import RepositoryPort
 from seatshift.ports.storage import StoragePort
 
 
 class LifecycleService:
     """Marks event DELETING, purges S3 export prefix, and removes event records."""
 
-    def __init__(self, *, repo: LocalStore, storage: StoragePort) -> None:
+    def __init__(self, *, repo: RepositoryPort, storage: StoragePort | None) -> None:
         self._repo = repo
         self._storage = storage
         self._deleted: set[tuple[str, str]] = set()
@@ -29,7 +29,9 @@ class LifecycleService:
                 return DeleteResultDTO(eventId=event_id, status="DELETED")
             raise
 
-        self._storage.delete_prefix(prefix=prefix)
+        # Without export storage there are no exported files to remove.
+        if self._storage is not None:
+            self._storage.delete_prefix(prefix=prefix)
         self._repo.cleanup_deleted(owner_id, event_id)
         self._deleted.add((owner_id, event_id))
         return DeleteResultDTO(eventId=event_id, status="DELETED")

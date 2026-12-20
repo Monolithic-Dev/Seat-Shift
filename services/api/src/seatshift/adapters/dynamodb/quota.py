@@ -30,9 +30,9 @@ def build_quota_tx_items(
             "Update": {
                 "TableName": table_name,
                 "Key": {"PK": {"S": pk}, "SK": {"S": sk}},
-                "UpdateExpression": "SET #cnt = if_not_exists(#cnt, :zero) + :one, ttl = :ttl",
+                "UpdateExpression": "SET #cnt = if_not_exists(#cnt, :zero) + :one, #ttl = :ttl",
                 "ConditionExpression": "attribute_not_exists(#cnt) OR #cnt < :cap",
-                "ExpressionAttributeNames": {"#cnt": "count"},
+                "ExpressionAttributeNames": {"#cnt": "count", "#ttl": "ttl"},
                 "ExpressionAttributeValues": {
                     ":zero": {"N": "0"},
                     ":one": {"N": "1"},

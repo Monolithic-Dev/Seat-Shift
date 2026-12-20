@@ -111,3 +111,24 @@ class RepositoryPort(Protocol):
         hourly_cap: int = 30,
         daily_cap: int = 100,
     ) -> bool: ...
+
+    def commit_revision(
+        self,
+        owner_id: str,
+        event_id: str,
+        *,
+        expected_revision: int,
+        snapshot: EventSnapshot,
+        moved_count: int,
+        penalty: int,
+        candidate_id: str,
+        idempotency_key: str | None = None,
+    ) -> tuple[RevisionRecord, bool]: ...
+
+    def find_commit(
+        self, owner_id: str, event_id: str, idempotency_key: str
+    ) -> tuple[RevisionRecord, str] | None: ...
+
+    def mark_deleting(self, owner_id: str, event_id: str) -> str: ...
+
+    def cleanup_deleted(self, owner_id: str, event_id: str) -> int: ...
