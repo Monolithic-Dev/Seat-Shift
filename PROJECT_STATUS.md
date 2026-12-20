@@ -1,6 +1,6 @@
-# SeatShift Project Status (`Role B` P0 Closeout)
+# SeatShift Project Status (`P0 local integration closeout`)
 
-**Updated:** 2026-12-19  
+**Updated:** 2026-12-20  
 **Target Stack:** AWS `ap-south-1` (`Mumbai`), serverless (`<= $12` budget ceiling), `AI_ENABLED=false` default.
 
 ## Completed P0 Role B Scope (`Tasks 1–24`)
@@ -22,4 +22,10 @@
 3. Execute live `eval/cloud_latency.py --api-url <ApiUrl>` and live DynamoDB/S3/CloudWatch smoke checks (`INT01`–`INT04`).
 4. Optional **Task 25 (P1):** Bedrock Nova Lite `draftRules` (`AI_ENABLED=false` default) — deferred until P0 live demo passes.
 5. Role A alignment follow-up (`docs/progress/INTEGRATION.md`): `LOCK`, `table.capacity`, weighted `P`, 4-call CP-SAT frontier, and `solver/cp_sat.py:120` mypy fix.
-6. Role C frontend (`apps/web/`) integration once pushed.
+6. Role C frontend local implementation is now present under `apps/web/`; run the frontend CI gates and complete browser/cloud integration before calling the product release-ready.
+
+## Current repository audit
+
+The repository is at **P0 local integration closeout**: backend routes, local and DynamoDB/S3 adapters, solver bridge, generated API types, event workspace, hall editor, simulation, guest wishes, and CI configuration are present. Local backend evidence is strong (`158` tests, Ruff, and strict mypy passed on 20 December 2026). The frontend has substantial implementation and unit/component coverage, but its package-manager execution was not reproducible on the current Windows workstation because the installed pnpm shim is broken; GitHub CI must remain the authoritative frontend gate until that environment issue is repaired.
+
+The following are not proven by repository code alone: live Cognito/API Gateway/Lambda behavior, real AWS DynamoDB/S3 permissions, latency/cost at the advertised cap, browser journeys at 390/768/1440, signed-out playback, rollback, and final release evidence. Do not mark P0 release complete until `INT01`–`INT04` have real artifacts.
