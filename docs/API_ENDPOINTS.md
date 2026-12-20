@@ -41,6 +41,8 @@ There are no login or sign-up endpoints. Cognito hosts those pages, and the API 
 create → (edit draft) → publish → solve → commit → revisions → export
 ```
 
+A draft can also be solved before it is published. See 4.7.
+
 ## 2. Rules for every request
 
 ### Authentication
@@ -137,6 +139,12 @@ A snapshot is the full seating plan. All fields are required.
 ```
 
 Use made-up aliases only, never real guest names. A larger example is in [`six_seat_sample.json`](../services/api/tests/fixtures/six_seat_sample.json).
+
+### Wishes
+
+A guest may have up to five optional `wishes`: `WARM`, `COOL`, `QUIET`, `NO_DRAUGHT`, `LESS_CROWDED`, `GOOD_VIEW`, `NEAR_FOOD`, `NEAR_DRINKS`, `NEAR_RESTROOM`.
+
+They are checked against the 3D hall, so they count only if the event has one. A "near" wish needs an open service within 6 metres.
 
 ### Rules
 
@@ -255,7 +263,12 @@ Validates the draft and saves it as revision 1. This works once per event; later
 
 ### 4.7 `POST /events/{eventId}/solve`
 
-Applies changes to a copy of the latest revision and looks for repair options. It saves nothing to the seating plan.
+Applies changes to a copy of the plan and looks for new seating. It saves nothing to the seating plan.
+
+- `baseRevision` is the latest revision. For an event that is not published yet, use `0` to solve its draft.
+- `changes` may be empty, to seat everyone or to look for a better plan.
+- It searches for up to 8 seconds (`SOLVER_DEADLINE_SECONDS`).
+- Options for a draft cannot be committed. Save the chosen one with `PUT /events/{eventId}/draft`.
 
 **Body:**
 
@@ -282,6 +295,7 @@ Applies changes to a copy of the latest revision and looks for repair options. I
     candidateId: "opt_1",
     movedCount: 2,
     penalty: 0,
+    unmetWishes: [],
     moves: [
       { guestId: "G1", fromSeat: "A1", toSeat: "A3" },
       { guestId: "G3", fromSeat: "A3", toSeat: "B2" }
@@ -298,17 +312,19 @@ Applies changes to a copy of the latest revision and looks for repair options. I
 ```
 
 - `movedCount` counts existing guests who change seats. New arrivals are not counted.
-- `penalty` adds up the weights of the preferences that option breaks. Lower is better.
+- `penalty` adds up the weights of the preferences that option breaks, plus 3 for each wish it does not meet. Lower is better.
+- `solverStatus` is `OPTIMAL` when no better option of its kind exists, and `FEASIBLE` when time ran out first.
 
 | `status` | HTTP | Meaning |
 |---|---|---|
-| `VERIFIED_OPTIONS` | 200 | Show the options. Handle an empty list too (see section 5) |
-| `INFEASIBLE` | 200 | No plan was found. Not reliable yet (see section 5) |
+| `VERIFIED_OPTIONS` | 200 | One to three options, each checked against every rule |
+| `INFEASIBLE` | 200 | No plan can meet the rules. `conflict` lists the reasons that were found |
+| `UNKNOWN` | 200 | Time ran out before any plan was found |
 | `RUNNING` | 202 | Another solve is running for this event |
 
-The contract also defines `PARTIAL`, `UNKNOWN` and `FAILED`. The current solver path never returns them, but clients should handle them.
+The contract also defines `PARTIAL` and `FAILED`. The code never returns them, but clients should handle them.
 
-**Errors:** `400` invalid change; `404` event not published or revision missing; `409 STALE_REVISION` or `IDEMPOTENCY_MISMATCH`; `429`; `500 VERIFY_FAILED`.
+**Errors:** `400` invalid change; `404` event or revision missing; `409 STALE_REVISION` or `IDEMPOTENCY_MISMATCH`; `429`; `500 VERIFY_FAILED`.
 
 ### 4.8 `GET /events/{eventId}/solves/{solveId}`
 
@@ -414,11 +430,6 @@ Not available. Request and response types exist, but there is no route and no AI
 
 | Endpoint | Problem |
 |---|---|
-| Solve | Can return `INFEASIBLE` when a plan exists: after its 4-second search limit, or when a preference cannot be met |
-| Solve | Can miss valid options. The six-seat sample should return (1 move, penalty 5) and (2, 0), but returns only (2, 0) |
-| Solve | Can return `VERIFIED_OPTIONS` with an empty list, because equally good options cancel each other out |
-| Solve | Seat locks are not passed to the solver. Options that break a lock are caught afterwards as `500 VERIFY_FAILED` |
-| Solve | After a `429`, the event keeps returning `202 RUNNING` until the server restarts |
 | Publish | Accepts a plan where some guests have no seat, although requirement R04 forbids it |
 | Solve, commit, delete | Keep some or all of their state in memory, so they need changes to work reliably on Lambda |
 
@@ -429,7 +440,6 @@ Not available. Request and response types exist, but there is no route and no AI
 | Export | `GET`, `format` required | `POST`, `format` defaults to `csv` |
 | Create, publish, solve, commit | `Idempotency-Key` required | Optional |
 | Solve | `solveId` equals the `Idempotency-Key` | Server creates a `sol_…` ID |
-| Solve | Reports solver `runs` and `conflict` reasons | Always `[]` and `null` |
 | Solve result | Expires at `expiresAt` | Time is not checked; expires only after a commit |
 | Draft rules | Endpoint defined | Missing |
 

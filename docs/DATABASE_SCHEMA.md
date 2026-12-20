@@ -150,7 +150,7 @@ Each has `count` (N) and `ttl` (N).
 |---|---|---|
 | `schemaVersion` | Always `1` | |
 | `title` | Event title | 1–120 characters |
-| `guests[]` | `guestId`, `alias`, `needsAccessible` | 200 |
+| `guests[]` | `guestId`, `alias`, `needsAccessible`, optional `wishes` (up to 5) | 200 |
 | `tables[]` | `tableId`, `label`, `capacity` (1–200) | 30 |
 | `seats[]` | `seatId`, `tableId`, `accessible`, `usable` | 200 |
 | `rules[]` | See below | 500 |

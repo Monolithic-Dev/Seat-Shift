@@ -2,7 +2,7 @@
 
 **Goal:** create an event, design its hall in 3D, then simulate last-minute changes in the same view.
 
-**Status, 2026-12-20:** phases 1 to 3 are done: you can create an event and look around its hall in 3D. Editing the hall (phase 4) and simulating changes (phase 5) are not started.
+**Status, 2026-12-20:** all six phases are built. You can create an event, edit its hall in 3D, import guests, simulate changes and publish. It has only been run locally.
 
 ## 1. What the user will see
 
@@ -35,13 +35,17 @@
 
 The user picks one or more changes and presses **Find seats**. The hall shows who is affected, then animates the proposed moves. The user switches between the original and proposed plan, then accepts or rejects it.
 
+This works on a draft too. Accepting a plan then changes the draft, and can be undone. Once the event is published, accepting a plan saves a new version.
+
 | Scenario | What is sent to the existing `/solve` endpoint |
 |---|---|
 | Family arrives | One `ARRIVAL` per guest, plus `ADD_RULE` to keep them together |
 | Guests cancel | One `CANCEL` per guest |
 | Table closes | One `BLOCK_SEAT` per seat at the table |
 | Guest needs an accessible seat | `SET_ACCESSIBLE` |
+| Two guests must sit together, or apart | One `ADD_RULE` |
 | Several at once | All of the above in one request, up to 50 changes |
+| **Seat everyone** or **Improve the seating** | No changes at all |
 
 No LLM is used. It can later turn a typed sentence into this same list of changes.
 
@@ -72,7 +76,7 @@ Full field list: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), sections 5 and 6.
 | Guests, seats, capacity, accessibility, rules, who sits where | The existing seating plan, unchanged |
 | The hall as published | Its own frozen record, shared by later repairs |
 
-Keeping the 3D data out of the seating plan means the solver is untouched, and moving a table does not invalidate a seating result.
+The solver reads the hall only for guests' wishes, such as a warm seat or one near the food.
 
 ## 4. Build order
 
@@ -94,52 +98,36 @@ Layout and form models, both storage adapters, API fields, OpenAPI contract and 
 - Five starting halls, tested from 1 to 200 guests for limits, overlaps and objects outside the hall.
 - The event page shows the saved hall in 3D, or from above when 3D is not available.
 
-### Phase 4: 3D design mode
+### Phase 4: 3D design mode ✅ Done
 
-- The hall is already shown, and drawn so that 200 seats stay smooth. Add editing to it.
-- Add, select, drag, turn, resize, copy and delete, with undo and redo.
-- Settings panel for each item, plus a list view so everything works without a mouse.
-- Colour the floor by warmth, noise or stage view.
-- Warn about overlaps, objects outside the hall and blocked exits.
-- Save automatically, one request at a time. If another tab saved first, ask instead of overwriting.
-- Extend the existing optimistic save so it also updates the form and the hall.
+- Add (click or drag in), select, drag, turn, resize, copy and delete, with undo and redo.
+- Settings for the event, the hall and every table, seat, structure, service and zone. Everything can also be reached from lists, without a mouse.
+- Keys in the hall: arrows move, `[` and `]` turn, Delete, Ctrl/Cmd+D copies, Ctrl/Cmd+Z undoes.
+- Colour the hall by temperature, noise, stage view, draught or crowding.
+- Warnings for overlaps, objects outside the hall, blocked exits and tables too small for their chairs.
+- Saves by itself, one request at a time. If someone else saved first, it asks which version to keep.
 
-**New dependency:** `@react-three/drei`, for drag controls.
+No new dependency was needed. The drag and resize handles are in [`scene-tools.tsx`](../apps/web/src/features/venue/scene-tools.tsx).
 
-**Done when:** a hall built from scratch looks identical after a reload.
+### Phase 5: simulation ✅ Done
 
-### Phase 5: simulation
+- `/solve` uses the CP-SAT solver, starting from the current plan. It respects seat locks, and says "unknown" when time runs out instead of "impossible".
+- Up to three plans: fewest moves, fewest broken preferences, and one in between.
+- Ready-made scenarios, a form for other changes, marked guests in the hall, before and after, and the reasons when no plan can work.
 
-**The solver must be fixed first.** At event size, `/solve` returns no options at all:
+The five scenarios above were run on a 160-guest wedding in which about half the guests had wishes. Each returned three checked plans. Because of the wishes the solver used its full 8 seconds, so those plans may not be the best possible.
 
-| Test | `/solve` today | CP-SAT solver already in the repo |
-|---|---|---|
-| Seat 40 guests from nothing | No options after 4 s | Found, but used the full 16 s |
-| Close a table, 36 guests | No options after 4 s | 8 moves, best possible, 0.1 s |
-| Close a table, 160 guests | No options after 4 s | 28 moves at the 16 s limit; only 8 guests lost their seats |
+### Phase 6: use warmth, noise and services in seating ✅ Done
 
-`/solve` uses a brute-force search meant for tiny rooms, and discards options that tie. The work is:
-
-- Switch it to the CP-SAT solver, and start that solver from the current plan so large events finish with fewer moves.
-- Pass seat locks to it, and report a timeout as "unknown", not "impossible".
-- Build the scenario panel, 3D animation, comparison and accept/reject.
-- Add **Seat everyone** for the first arrangement, using the same solver.
-
-**Done when:** all five scenarios return a verified plan on a 160-guest template.
-
-### Phase 6: use warmth, noise and services in seating
-
-After phase 5, these conditions are saved and shown but **do not affect who sits where**. To change that:
-
-- Store each guest's preferences: warm, quiet, good stage view, near a service.
-- Add those preferences to the solver's score.
-- Add CSV guest import.
+- Each guest can have up to five wishes: warm, cool, quiet, no draught, few people, good view, near food, drinks or a restroom. "Near" means within 6 metres.
+- A wish is a preference. A plan that cannot meet one says so.
+- Guest lists can be imported from a CSV file with the columns `name`, `accessible`, `wishes` and `party`.
 
 ## 5. Decisions needed
 
 | Question | Recommendation |
 |---|---|
-| Your spec asks for 400 guests and 50 tables. The limit is 200 guests, 200 seats and 30 tables | Keep 200 until phase 5 is fast enough, then raise it. 160 guests already reaches the time limit |
+| Your spec asks for 400 guests and 50 tables. The limit is 200 guests, 200 seats and 30 tables | Keep 200. With many wishes, 160 guests already use the full 8 seconds |
 | Can the hall change after publishing? Today an event can be published only once | Keep the hall fixed for now. The schema already allows a new published hall later |
 | The web app signs in with Clerk, but the API expects Cognito | Use the local bypass during development. Choose one before any deployment |
 
